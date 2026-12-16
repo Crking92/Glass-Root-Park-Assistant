@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#173a30"><title>Park Assistant — Voice test</title><style>
 *{box-sizing:border-box}body{margin:0;background:#173a30;color:#f1f6ed;font:16px system-ui,sans-serif;min-height:100dvh;display:grid;justify-content:center}main{width:min(100vw,480px);padding:24px 20px;display:flex;flex-direction:column;gap:20px}header{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:21px;margin:0}h2{font-size:28px;margin:12px 0;text-align:center}p{line-height:1.5;margin:8px 0}small,a,.muted{color:#c2d4c7}.orb{width:126px;height:126px;border-radius:50%;background:radial-gradient(at 30% 25%,#b6d5a3,#4a886a 65%,#295b48);margin:10px auto;display:grid;place-items:center;box-shadow:0 0 0 14px #ffffff0c}.orb svg{width:65px;stroke:white;stroke-width:5;stroke-linecap:round;fill:none}.panel,details{background:#ffffff08;border:1px solid #ffffff25;padding:16px;border-radius:16px}summary{cursor:pointer;font-weight:650}label{display:block;margin-top:14px;font-size:14px}input{width:100%;margin:6px 0;padding:12px;background:#102c24;color:white;border:1px solid #82a58c;border-radius:10px;font:inherit}button{width:100%;min-height:52px;border:1px solid #82a58c;border-radius:15px;background:#264d3e;color:inherit;font:inherit;font-weight:700;padding:12px;cursor:pointer}button.primary{background:#d7e8bd;color:#173a30}button:disabled{opacity:.45;cursor:default}.row{display:flex;gap:10px}footer{text-align:center;font-size:13px}
-</style></head><body><main><header><h1>Park Assistant</h1><small>Alpha 0.2.3 · Test</small></header><div class="orb" aria-hidden="true"><svg viewBox="0 0 80 70"><path d="M10 29v12 M20 20v30 M30 10v50 M40 4v62 M50 16v38 M60 23v24 M70 30v10"/></svg></div><h2>Ready to talk?</h2><details id="setup" open><summary>Initial connection setup</summary><p class="muted">One-time setup per browser. Enter your Firebase browser API key and Fraud Defense site key. Never enter a private Gemini API key or secret. Remembering these public settings on this device is optional.</p><label for="key">Firebase browser API key</label><input id="key" type="password" autocomplete="off" spellcheck="false"><label for="site">Fraud Defense site key</label><input id="site" type="text" autocomplete="off" spellcheck="false"><label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="remember" type="checkbox" style="width:auto;margin:0" checked> Remember configuration on this device</label><button id="forget" type="button">Forget saved configuration</button></details><button id="connect">Connect to AI</button><div class="row"><button class="primary" id="talk" disabled>Talk</button><button id="end" disabled>End</button></div><div id="answer-panel" class="panel" hidden><p id="answer"></p><button id="read" disabled>Read answer aloud</button></div><details><summary>Connection details</summary><label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="try-live" type="checkbox" style="width:auto;margin:0"> Try experimental continuous Live voice first</label><small>Off by default while Firebase investigates the Live connection problem.</small><p id="diagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere"></p></details><div class="panel" role="status" aria-live="polite"><p id="status">Not connected. Microphone off.</p><small>Voice test: talk, send your question, and hear the reply. Standard mode uses short audio clips and browser speech playback; continuous Live mode is experimental. Sessions end after ten minutes (three for Live). No permanent memory or account access control. Use only nonconfidential test questions.</small></div><footer><a href="./index.html">Back to working device test</a><p class="muted">Glass Root · Park Assistant</p></footer></main><script>
+#voice-activity{display:grid;justify-items:center;gap:7px;padding:12px 0 0;text-align:center}#wave{display:flex;align-items:center;justify-content:center;gap:7px;width:132px;height:76px;border-radius:38px;background:#ffffff09}#wave span{display:block;width:7px;height:46px;border-radius:8px;background:#b8d7b0;transform:scaleY(.12);transition:transform 75ms linear;will-change:transform}#voice-state{font-size:18px}#voice-hint{min-height:1.3em}#voice-activity[data-state="listening"] #wave{background:#ffffff12;box-shadow:0 0 0 2px #a7d39f55}#voice-activity[data-state="thinking"] #wave span,#voice-activity[data-state="speaking"] #wave span,#voice-activity[data-state="connecting"] #wave span{animation:voicepulse 1s ease-in-out infinite alternate;animation-delay:calc(var(--i) * -110ms)}#voice-activity[data-state="thinking"] #wave span,#voice-activity[data-state="connecting"] #wave span{background:#e0ce98}#voice-activity[data-state="offline"] #wave span{opacity:.45}@keyframes voicepulse{from{transform:scaleY(.18)}to{transform:scaleY(.68)}}@media(prefers-reduced-motion:reduce){#wave span{transition:none}#voice-activity #wave span{animation:none!important}#voice-activity[data-state="listening"] #wave span{transform:scaleY(.35)!important}}</style></head><body><main><header><h1>Park Assistant</h1><small>Alpha 0.2.4 · Test</small></header><h2>Ready to talk?</h2><details id="setup" open><summary>Initial connection setup</summary><p class="muted">One-time setup per browser. Enter your Firebase browser API key and Fraud Defense site key. Never enter a private Gemini API key or secret. Remembering these public settings on this device is optional.</p><label for="key">Firebase browser API key</label><input id="key" type="password" autocomplete="off" spellcheck="false"><label for="site">Fraud Defense site key</label><input id="site" type="text" autocomplete="off" spellcheck="false"><label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="remember" type="checkbox" style="width:auto;margin:0" checked> Remember configuration on this device</label><button id="forget" type="button">Forget saved configuration</button></details><button id="connect">Connect to AI</button><section id="voice-activity" data-state="offline" aria-label="Voice activity"><div id="wave" aria-hidden="true"><span style="--i:0"></span><span style="--i:1"></span><span style="--i:2"></span><span style="--i:3"></span><span style="--i:4"></span><span style="--i:5"></span><span style="--i:6"></span></div><strong id="voice-state" role="status" aria-live="polite">Not connected</strong><small id="voice-hint">Connect to begin</small></section><div class="row"><button class="primary" id="talk" disabled>Talk</button><button id="end" disabled>End</button></div><div id="answer-panel" class="panel" hidden><p id="answer"></p><button id="read" disabled>Read answer aloud</button></div><details><summary>Connection details</summary><label style="display:flex;align-items:center;gap:8px;margin:12px 0"><input id="try-live" type="checkbox" style="width:auto;margin:0"> Try experimental continuous Live voice first</label><small>Off by default while Firebase investigates the Live connection problem.</small><p id="diagnostics" style="white-space:pre-wrap;overflow-wrap:anywhere"></p></details><div class="panel" role="status" aria-live="polite"><p id="status">Not connected. Microphone off.</p><small>Voice test: talk, send your question, and hear the reply. Standard mode uses short audio clips and browser speech playback; continuous Live mode is experimental. Sessions end after ten minutes (three for Live). No permanent memory or account access control. Use only nonconfidential test questions.</small></div><footer><a href="./index.html">Back to working device test</a><p class="muted">Glass Root · Park Assistant</p></footer></main><script>
 const $=id=>document.getElementById(id);
 const setup=$('setup'), connect=$('connect'), talk=$('talk'), end=$('end'), status=$('status');
 const key=$('key'), site=$('site'), remember=$('remember'), forget=$('forget');
@@ -14,8 +14,17 @@ let app=null, check=null, session=null, controller=null, fallback=null, recorder
 let stage='Setup', notes=[];const diagnostics=$('diagnostics'), answer=$('answer'), answerPanel=$('answer-panel'), read=$('read'), tryLive=$('try-live');
 function note(t){notes.push(t);diagnostics.textContent=notes.join('\n');}
 function deadline(p,ms,label){let t;return Promise.race([p,new Promise((_,reject)=>{t=setTimeout(()=>reject(new Error(label+' timed out')),ms)})]).finally(()=>clearTimeout(t));}
-function releaseMic(){if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}clearTimeout(recTimer);}
-function speak(){if(!answer.textContent||!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(answer.textContent);u.lang='en-US';const v=window.speechSynthesis.getVoices().find(x=>x.localService&&x.lang==='en-US');if(v)u.voice=v;u.onerror=()=>note('Speech playback unavailable; read the displayed answer or tap Read answer aloud.');window.speechSynthesis.speak(u);}
+function releaseMic(){stopMeter();if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;}clearTimeout(recTimer);}
+const activity=$('voice-activity'), waveState=$('voice-state'), waveHint=$('voice-hint'), bars=Array.from($('wave').children);
+let meterCtx=null,meterSource=null,meterFrame=0,meterGeneration=0,speechGeneration=0;
+function voiceState(state,title,hint=''){activity.dataset.state=state;waveState.textContent=title;waveHint.textContent=hint;}
+function readyState(){if(fallback||session)voiceState('ready','Ready','Tap Talk to begin');else voiceState('offline','Not connected','Connect to begin');}
+function stopMeter(){meterGeneration++;cancelAnimationFrame(meterFrame);meterFrame=0;if(meterSource){try{meterSource.disconnect()}catch{}meterSource=null;}if(meterCtx){try{Promise.resolve(meterCtx.close()).catch(()=>{})}catch{}meterCtx=null;}bars.forEach(b=>b.style.transform='scaleY(.12)');}
+function prepareMeter(){stopMeter();try{const Audio=window.AudioContext||window.webkitAudioContext;if(Audio){meterCtx=new Audio();Promise.resolve(meterCtx.resume()).catch(()=>{});}}catch{meterCtx=null;}}
+function startMeter(stream){if(!meterCtx){waveHint.textContent='Recording; level meter unavailable';return;}
+ const context=meterCtx,id=meterGeneration;try{meterSource=context.createMediaStreamSource(stream);const analyser=context.createAnalyser();analyser.fftSize=256;meterSource.connect(analyser);const data=new Uint8Array(analyser.fftSize);let smooth=0;const weights=[.62,.84,.96,1,.93,.79,.58];const tick=()=>{if(id!==meterGeneration||!recorder||micStream!==stream)return;analyser.getByteTimeDomainData(data);let sum=0;for(const v of data){sum+=((v-128)/128)**2;}const level=Math.min(1,Math.sqrt(sum/data.length)*7);smooth=.55*smooth+.45*level;bars.forEach((b,i)=>{b.style.transform='scaleY('+Math.min(1,.12+smooth*weights[i]*1.3)+')';});meterFrame=requestAnimationFrame(tick);};if(context.state!=='running')waveHint.textContent='Recording; audio meter may be unavailable';Promise.resolve(context.resume()).then(()=>{if(id===meterGeneration&&context.state==='running')waveHint.textContent='Tap Send question when finished';}).catch(()=>{});tick();}catch{stopMeter();waveHint.textContent='Recording; level meter unavailable';}}
+function cancelSpeech(){speechGeneration++;if('speechSynthesis' in window)window.speechSynthesis.cancel();}
+function speak(){if(!answer.textContent||!('speechSynthesis' in window))return;cancelSpeech();const id=speechGeneration,u=new SpeechSynthesisUtterance(answer.textContent);u.lang='en-US';const v=window.speechSynthesis.getVoices().find(x=>x.localService&&x.lang==='en-US');if(v)u.voice=v;u.onstart=()=>{if(id===speechGeneration&&!recorder)voiceState('speaking','Speaking…','Reading the answer aloud');};u.onend=()=>{if(id===speechGeneration&&!recorder)readyState();};u.onerror=()=>{if(id!==speechGeneration)return;readyState();note('Speech playback unavailable; read the displayed answer or tap Read answer aloud.');};try{window.speechSynthesis.speak(u);}catch{readyState();note('Speech playback unavailable.');}}
 read.onclick=speak;
 const SDK='https://www.gstatic.com/firebasejs/13.5.1/';
 const prompt='You are Glass Root Park Assistant, a friendly practical general-purpose spoken assistant. Give concise natural answers, especially on ecology, native plants, conservation, sustainability, automation, science and everyday tasks. Be clear about uncertainty. For native status distinguish documented county records from inference; never invent a source or claim to have looked up BONAP when you have not. Do not claim to remember previous sessions or perform tasks you cannot perform. Do not solicit confidential or personal information.';
@@ -23,13 +32,13 @@ function report(t){status.textContent=t}
 function controls(){const connected=!!session||!!fallback;connect.disabled=busy||connected;talk.disabled=busy||!connected||!!controller;talk.textContent=recorder?'Send question':fallback?'Talk': 'Talk';end.disabled=!busy&&!connected;key.disabled=site.disabled=remember.disabled=forget.disabled=tryLive.disabled=busy||connected;read.disabled=!answer.textContent||!('speechSynthesis' in window)||!!recorder;}
 function safeError(e){return String([e?.code,e?.message].filter(Boolean).join(' — ')||'Unknown error').replace(/https?:\/\/[^\s]+/g,'[URL]').replace(/wss?:\/\/[^\s]+/g,'[URL]').replace(/AIza[A-Za-z0-9_-]+/g,'[browser key]').replace(/6L[A-Za-z0-9_-]{25,}/g,'[site key]').replace(/eyJ[A-Za-z0-9_.-]{20,}/g,'[token]').slice(0,500);}
 async function stop(message='Disconnected. Microphone off.'){
-  epoch++;const c=controller,s=session,r=recorder;controller=null;session=null;fallback=null;recorder=null;busy=false;clearTimeout(timer);clearInterval(poll);if(r&&r.state!=='inactive'){try{r.stop()}catch{}}releaseMic();if('speechSynthesis' in window)window.speechSynthesis.cancel();
+  epoch++;const c=controller,s=session,r=recorder;controller=null;session=null;fallback=null;recorder=null;busy=false;clearTimeout(timer);clearInterval(poll);if(r&&r.state!=='inactive'){try{r.stop()}catch{}}releaseMic();cancelSpeech();readyState();
   controls();report(message);try{if(c)await c.stop()}catch{}finally{try{if(s&&!s.isClosed)await s.close()}catch{}}
 }
 connect.onclick=async()=>{
  if(busy||session||fallback)return;
  if(!/^AIza[A-Za-z0-9_-]{30,}$/.test(key.value.trim())||!/^6L[A-Za-z0-9_-]{20,}$/.test(site.value.trim())){setup.open=true;report('Enter the Firebase browser API key and Fraud Defense site key. Do not enter a private Gemini key.');return;}
- busy=true;const id=++epoch;notes=[];diagnostics.textContent='';answer.textContent='';answerPanel.hidden=true;stage='Loading Firebase SDK';note('Starting connection test.');controls();report('Loading Firebase…');
+ busy=true;const id=++epoch;notes=[];diagnostics.textContent='';answer.textContent='';answerPanel.hidden=true;stage='Loading Firebase SDK';note('Starting connection test.');controls();voiceState('connecting','Connecting…','Checking the AI connection');report('Loading Firebase…');
  try{
  const [A,C,G]=await deadline(Promise.all([import(SDK+'firebase-app.js'),import(SDK+'firebase-app-check.js'),import(SDK+'firebase-ai.js')]),20000,'Firebase SDK');
  if(id!==epoch)return;
@@ -52,7 +61,7 @@ connect.onclick=async()=>{
      const live=await deadline(pending,12000,'Gemini Live');
      if(id!==epoch||document.hidden){await live.close();return;}
      session=live;busy=false;controls();setup.open=false;
-     note('PASS: Gemini Live connected.');report('Continuous voice connected. Tap Talk.');
+     readyState();note('PASS: Gemini Live connected.');report('Continuous voice connected. Tap Talk.');
      timer=setTimeout(()=>stop('Three-minute Live test ended. Microphone off.'),180000);
      poll=setInterval(()=>{if(session?.isClosed)stop('AI connection closed. Reconnect to try again.')},1000);
      return;
@@ -64,7 +73,7 @@ connect.onclick=async()=>{
  if(id!==epoch)return;
  if(!result.response.text().trim())throw new Error('Gemini returned no answer. Check quota and AI Logic settings.');
  note('PASS: Gemini Flash-Lite responded.');
- fallback=m;busy=false;setup.open=false;controls();report('Ready! Tap Talk, ask a question, then tap Send question.');
+ fallback=m;busy=false;setup.open=false;controls();readyState();report('Ready! Tap Talk, ask a question, then tap Send question.');
  if(!stored&&remember.checked)note('Browser storage unavailable; configuration may need to be entered again.');
  timer=setTimeout(()=>stop('Ten-minute voice test ended. Microphone off.'),600000);
  }catch(e){if(id===epoch){note('FAIL: '+stage+' — '+safeError(e));await stop(stage+' failed: '+safeError(e));}}
@@ -78,7 +87,7 @@ talk.onclick=async()=>{
  if(id!==epoch)return;
  const c=await G.startAudioConversation(s);
  if(id!==epoch||document.hidden){await c.stop();return;}
- controller=c;busy=false;controls();report('Conversation active. Speak naturally. Audio is sent to Gemini.');
+ controller=c;busy=false;controls();voiceState('ready','Live conversation','Continuous voice; level meter not available in Live mode');report('Conversation active. Speak naturally. Audio is sent to Gemini.');
  }catch(e){if(id===epoch)await stop('Audio failed: '+safeError(e));}
 };
 async function fallbackTalk(){
@@ -88,17 +97,17 @@ async function fallbackTalk(){
  let stream;
  try{
  if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Use a current Safari, Chrome or Edge browser.');
- if('speechSynthesis' in window)window.speechSynthesis.cancel();
+ cancelSpeech();voiceState('connecting','Opening microphone…','Allow access if prompted');prepareMeter();
  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true}});
  if(id!==epoch||document.hidden){stream.getTracks().forEach(t=>t.stop());return;}
  micStream=stream;const mime=['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));
  const r=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
  const chunks=[];recorder=r;
  r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
- r.onerror=()=>{if(id!==epoch)return;recorder=null;releaseMic();busy=false;controls();report('Microphone recording failed. Try again.');};
+ r.onerror=()=>{if(id!==epoch)return;recorder=null;releaseMic();busy=false;controls();readyState();report('Microphone recording failed. Try again.');};
  r.onstop=async()=>{
  if(id!==epoch||recorder!==r)return;
- recorder=null;releaseMic();busy=true;controls();report('Thinking…');
+ recorder=null;releaseMic();busy=true;controls();voiceState('thinking','Thinking…','Waiting for Gemini');report('Thinking…');
  try{
  const type=(r.mimeType||chunks[0]?.type||'').split(';')[0];if(!['audio/webm','audio/mp4','audio/ogg','audio/aac','audio/wav'].includes(type))throw new Error('Unsupported microphone format: '+type);
  const blob=new Blob(chunks,{type});if(!blob.size)throw new Error('No audio captured. Try speaking again.');
@@ -107,12 +116,12 @@ async function fallbackTalk(){
  const response=await deadline(m.generateContent([{text:'Answer the spoken question in this audio directly and concisely. If unclear, ask for clarification.'},{inlineData:{mimeType:type,data}}]),45000,'Voice answer');
  if(id!==epoch)return;
  const reply=response.response.text().trim();if(!reply)throw new Error('No answer returned.');
- answer.textContent=reply;answerPanel.hidden=false;report('Ready for another question.');speak();
- }catch(e){if(id===epoch){note('Voice question failed: '+safeError(e));report('Could not answer: '+safeError(e));}}
+ answer.textContent=reply;answerPanel.hidden=false;readyState();report('Ready for another question.');speak();
+ }catch(e){if(id===epoch){readyState();note('Voice question failed: '+safeError(e));report('Could not answer: '+safeError(e));}}
  finally{if(id===epoch){busy=false;controls();}}
  };
- r.start();busy=false;controls();report('Listening. Tap Send question when finished (30 seconds maximum).');recTimer=setTimeout(()=>{if(r.state==='recording')r.stop()},30000);
- }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());if(id===epoch){recorder=null;releaseMic();busy=false;controls();report('Microphone failed: '+safeError(e));}}
+ r.start();busy=false;controls();voiceState('listening','Listening…','Tap Send question when finished');startMeter(stream);report('Listening. Tap Send question when finished (30 seconds maximum).');recTimer=setTimeout(()=>{if(r.state==='recording')r.stop()},30000);
+ }catch(e){if(stream)stream.getTracks().forEach(t=>t.stop());if(id===epoch){recorder=null;releaseMic();busy=false;controls();readyState();report('Microphone failed: '+safeError(e));}}
 }
 end.onclick=()=>stop();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&(busy||session||fallback))stop('Session ended when you left the page.');});
