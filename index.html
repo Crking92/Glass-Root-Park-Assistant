@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#173a30">
+<title>Park Assistant</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;font:16px system-ui,sans-serif;background:#173a30;color:#f1f6ed;display:flex;justify-content:center}main{width:min(100%,480px);padding:24px 20px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:24px}header{display:flex;justify-content:space-between;align-items:center;gap:12px}h1{font-size:21px;margin:0}small,.muted{color:#c2d4c7}section{text-align:center}h2{font-size:28px;letter-spacing:-.04em;margin:20px 0 8px}.orb{width:152px;height:152px;border-radius:50%;margin:24px auto;background:radial-gradient(at 30% 25%,#b6d5a3,#4a886a 60%,#295b48);box-shadow:0 0 0 14px #ffffff0b,0 0 0 28px #ffffff06;display:grid;place-items:center}.orb svg{width:75px;stroke:white;stroke-width:5;stroke-linecap:round;fill:none}.controls{display:flex;justify-content:center;gap:12px}button{font:inherit;font-weight:650;color:inherit;border:1px solid #82a58c;background:#264d3e;border-radius:18px;padding:16px;min-height:52px;cursor:pointer;flex:1}button[aria-pressed=true]{background:#d7e8bd;color:#173a30}button:disabled{opacity:.55;cursor:default}button:focus-visible{outline:3px solid white;outline-offset:4px}video{width:100%;max-height:270px;object-fit:contain;border-radius:16px;background:#0d201a}video[hidden]{display:none}meter{width:100%;height:20px}#mic-panel[hidden]{display:none}.panel{background:#ffffff08;border:1px solid #ffffff20;padding:16px;border-radius:16px}p{line-height:1.5;margin:8px 0}footer{text-align:center;font-size:13px;margin-top:auto}
+</style>
+</head>
+<body><main>
+<header><h1>Park Assistant</h1><small>Alpha 0.1</small></header>
+<section><div class="orb" aria-hidden="true"><svg viewBox="0 0 80 70"><path d="M10 29v12 M20 20v30 M30 10v50 M40 4v62 M50 16v38 M60 23v24 M70 30v10"/></svg></div><h2>Ready when you are.</h2><p class="muted">Test your microphone and camera.</p></section>
+<div class="controls"><button id="mic" aria-pressed="false">Test microphone</button><button id="cam" aria-pressed="false">Open camera</button></div>
+<div id="mic-panel" class="panel" hidden><label for="level">Microphone level</label><meter id="level" min="0" max="100" value="0"></meter></div>
+<video id="preview" autoplay muted playsinline hidden></video>
+<div class="panel" role="status" aria-live="polite"><p id="status">Microphone and camera are off.</p><small>Device test only. AI and memory are not connected. No audio or images are recorded or sent to a server by this page.</small></div>
+<footer class="muted">Glass Root · Park Assistant</footer>
+</main>
+<script>
+'use strict';
+const mic=document.querySelector('#mic'),cam=document.querySelector('#cam'),video=document.querySelector('#preview'),panel=document.querySelector('#mic-panel'),level=document.querySelector('#level'),status=document.querySelector('#status');
+let micStream=null,camStream=null,ctx=null,frame=0,generation=0;
+function report(message){status.textContent=message}
+function update(){mic.setAttribute('aria-pressed',String(!!micStream));cam.setAttribute('aria-pressed',String(!!camStream));mic.textContent=micStream?'Stop microphone':'Test microphone';cam.textContent=camStream?'Close camera':'Open camera';panel.hidden=!micStream;video.hidden=!camStream;}
+function stop(s){if(s)s.getTracks().forEach(t=>t.stop())}
+function stopMic(){cancelAnimationFrame(frame);stop(micStream);micStream=null;if(ctx){ctx.close().catch(()=>{});ctx=null}level.value=0;update()}
+function stopCam(){stop(camStream);camStream=null;video.srcObject=null;update()}
+function stopAll(){generation++;stopMic();stopCam();report('Microphone and camera are off.')}
+function check(){if(!navigator.mediaDevices?.getUserMedia)throw new Error('Use an HTTPS website in a supported browser.')}
+mic.addEventListener('click',async()=>{if(micStream){stopMic();report('Microphone stopped.');return}mic.disabled=true;const g=generation;let s;try{check();const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw new Error('Audio meter is not supported in this browser.');ctx=new Audio();const a=ctx;await a.resume();s=await navigator.mediaDevices.getUserMedia({audio:true});if(g!==generation||document.hidden){stop(s);return}micStream=s;const analyzer=a.createAnalyser();analyzer.fftSize=512;a.createMediaStreamSource(s).connect(analyzer);const data=new Uint8Array(analyzer.fftSize);function tick(){if(micStream!==s)return;analyzer.getByteTimeDomainData(data);let sum=0;for(const v of data)sum+=((v-128)/128)**2;level.value=Math.min(100,Math.sqrt(sum/data.length)*250);frame=requestAnimationFrame(tick)}tick();s.getAudioTracks()[0].addEventListener('ended',()=>{if(micStream===s){stopMic();report('Microphone disconnected.')}});report('Microphone is on. Speak to test the level.');update()}catch(e){stop(s);stopMic();report('Microphone unavailable: '+e.message)}finally{mic.disabled=false}});
+cam.addEventListener('click',async()=>{if(camStream){stopCam();report('Camera stopped.');return}cam.disabled=true;const g=generation;let s;try{check();s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});if(g!==generation||document.hidden){stop(s);return}camStream=s;video.srcObject=s;update();await video.play();if(camStream!==s)return;s.getVideoTracks()[0].addEventListener('ended',()=>{if(camStream===s){stopCam();report('Camera disconnected.')}});report('Camera is on. Preview stays on your device.')}catch(e){stop(s);stopCam();report('Camera unavailable: '+e.message)}finally{cam.disabled=false}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopAll()});window.addEventListener('pagehide',stopAll);
+</script></body></html>
