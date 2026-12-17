@@ -1,7 +1,7 @@
 {
   "id": "./assistant.html",
-  "name": "Glass Root Park Assistant",
-  "short_name": "Glass Root",
+  "name": "Hecate — Glass Root",
+  "short_name": "Hecate",
   "start_url": "./assistant.html",
   "scope": "./",
   "display": "standalone",
