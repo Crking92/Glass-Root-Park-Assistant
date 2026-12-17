@@ -422,8 +422,8 @@ function neuralChunks(text){
  }
  return chunks;
 }
-// HEC-ID-001: speech-only alias pronunciation; do not change transcript or stored text.
-function hecateSpeechOnly(text){return String(text).replace(/\b(?:Hecate|Hekate)\b/gi,'heh-CAH-tee');}
+// HEC-ID-002: Classical Greek pronunciation trial; lowercase speech-only alias; do not change transcript or stored text.
+function hecateSpeechOnly(text){return String(text).replace(/\b(?:Hecate|Hekate)\b/gi,'heh kah teh');}
 function neuralRequestRaw(text,preview=false,warm=false){
  return new Promise((resolve,reject)=>{
   if(neuralPending){reject(Error('Hecate is already generating audio'));return;}
