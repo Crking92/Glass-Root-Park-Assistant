@@ -1,0 +1,166 @@
+{
+  "mode": "full application JavaScript with mock DOM, model, timers and fixture data; startup external connection suppressed; no real browser or microphone",
+  "results": [
+    {
+      "name": "Original casual typed full collection",
+      "pass": true,
+      "mockRequests": 2
+    },
+    {
+      "name": "Default consent off",
+      "pass": true
+    },
+    {
+      "name": "Unconsented typed no notes",
+      "pass": true,
+      "mockRequests": 1
+    },
+    {
+      "name": "Session grant",
+      "pass": true
+    },
+    {
+      "name": "Casual typed no notes and one request",
+      "pass": true,
+      "mockRequests": 1
+    },
+    {
+      "name": "Relevant typed only",
+      "pass": true,
+      "mockRequests": 1
+    },
+    {
+      "name": "Memory-derived history suppressed after topic change",
+      "pass": true
+    },
+    {
+      "name": "Exclusion",
+      "pass": true
+    },
+    {
+      "name": "Sensitive contact excluded",
+      "pass": true
+    },
+    {
+      "name": "Natural first-person preference",
+      "pass": true
+    },
+    {
+      "name": "Memory disabled",
+      "pass": true
+    },
+    {
+      "name": "Cloud account mismatch",
+      "pass": true
+    },
+    {
+      "name": "Voice routing receives no stored notes",
+      "pass": true,
+      "mockRequests": 2
+    },
+    {
+      "name": "Voice answer receives selected memory only",
+      "pass": true,
+      "ranked": [
+        "p"
+      ]
+    },
+    {
+      "name": "Missing transcript fails closed",
+      "pass": true
+    },
+    {
+      "name": "Routing network failure fails closed",
+      "pass": true
+    },
+    {
+      "name": "Actual picture request excludes memory",
+      "pass": true,
+      "mockRequests": 1
+    },
+    {
+      "name": "Final assembly rejects forged irrelevant selection",
+      "pass": true
+    },
+    {
+      "name": "Revocation clears session and gate",
+      "pass": true
+    },
+    {
+      "name": "Suggestion is draft, not permanent write",
+      "pass": true,
+      "mockRequests": 2
+    },
+    {
+      "name": "Unapproved draft absent from saved-note context",
+      "pass": true
+    },
+    {
+      "name": "Ecology request and fixture source records preserved",
+      "pass": true,
+      "mockRequests": 1
+    },
+    {
+      "name": "Literature path preserves distinct DOI records",
+      "pass": true,
+      "mockRequests": 1
+    },
+    {
+      "name": "Quota failure no retry",
+      "pass": true
+    },
+    {
+      "name": "Technical stream error one safe fallback",
+      "pass": true
+    },
+    {
+      "name": "General science follow-up does not attach personal memory",
+      "pass": true
+    },
+    {
+      "name": "Personal follow-up retains applicable memory",
+      "pass": true
+    },
+    {
+      "name": "Generic we does not imply personal memory",
+      "pass": true
+    },
+    {
+      "name": "Shared project phrasing retrieves applicable memory",
+      "pass": true
+    },
+    {
+      "name": "Unconsented voice no saved context",
+      "pass": true
+    },
+    {
+      "name": "Disabled memory voice with ecology classification",
+      "pass": true
+    },
+    {
+      "name": "Hidden document prevents recall",
+      "pass": true
+    },
+    {
+      "name": "Invalid and duplicate stored records excluded",
+      "pass": true
+    },
+    {
+      "name": "Context record and UTF-8 byte limits",
+      "pass": true,
+      "records": 7,
+      "bytes": 3967
+    },
+    {
+      "name": "No permanent memory writes during mock tests",
+      "pass": true,
+      "preferenceWrites": 5
+    }
+  ],
+  "passed": 35,
+  "total": 35,
+  "actualGeminiRequests": 0,
+  "actualNetworkFetches": 0,
+  "candidateCommit": "c3fed46e5e622342c655efab6c625e0c45b4043c",
+  "baselineCommit": "33a8c9f2c175d9c5ee4272d436a2cb402943bed2"
+}
