@@ -1,0 +1,121 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Hecate · GPU stability diagnosis</title><style>
+:root{color-scheme:dark;--bg:#0d211c;--surface:#19382f;--inset:#132d25;--text:#f1f7ee;--muted:#c2d4c7;--accent:#b8d7b0;--border:#36564b;--warn:#ffe0a8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:28px 20px 40px}header{margin-bottom:24px}h1{font-size:clamp(26px,7vw,34px);line-height:1.15;margin:8px 0 10px}h2{font-size:20px;margin:0 0 10px}h3{font-size:16px;margin:0}p{margin:8px 0 14px}small,.muted{color:var(--muted)}.panel{padding:18px;margin:14px 0;background:var(--surface);border:1px solid var(--border);border-radius:16px}button,select,textarea{font:inherit}button{width:100%;border:1px solid transparent;border-radius:12px;padding:13px 14px;margin:6px 0;background:var(--accent);color:var(--bg);font-weight:700;min-height:48px;cursor:pointer}button.secondary{color:var(--text);background:var(--inset);border-color:var(--border)}button:disabled{opacity:.48;cursor:default}button[hidden],section[hidden]{display:none}a{color:var(--accent)}#status{min-height:3em;white-space:pre-wrap;overflow-wrap:anywhere}details{margin-top:10px;border-top:1px solid var(--border);padding-top:12px}summary{cursor:pointer;font-weight:600}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:10px 0;gap:7px 10px;font-variant-numeric:tabular-nums}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}.trial{padding:12px 0;border-bottom:1px solid var(--border)}.trial:last-child{border:0}.failure{color:var(--warn);overflow-wrap:anywhere}audio{width:100%;height:44px;margin:5px 0 2px}select{max-width:100%;width:100%;padding:10px;border-radius:8px;margin-top:5px;background:var(--inset);color:var(--text);border:1px solid var(--border)}textarea{display:block;resize:vertical;background:var(--inset);color:var(--text);width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;min-height:130px;overflow-wrap:anywhere}#export[hidden]{display:none}.badge{display:inline-block;border-radius:99px;padding:3px 10px;font-weight:650;background:var(--inset);color:var(--accent);font-size:13px}.quality{margin-top:14px}.big{font-size:24px;font-weight:750;color:var(--accent)}.sampletext{font-size:14px;color:var(--muted)}@media(min-width:600px){.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+</style></head><body><main>
+<header><small>Hecate · Isolated diagnostic · 1.1.0</small><h1>GPU stability diagnosis</h1><p class="muted">Investigate why the fast FP16 voice works once, then fails. Production Hecate stays unchanged.</p></header>
+<section class="panel"><h2>FP16 investigation</h2><p>Reuses the already tested model and voice. The test repeats the same phrase in one session, then starts fresh sessions with the input phrases that previously failed.</p><button id="run">Run FP16 investigation</button><button id="cancel" class="secondary" hidden>Stop test</button><p id="status" role="status" aria-live="polite">Ready. Keep this page visible while the test runs.</p></section>
+<section class="panel"><h2>Optional FP32 test</h2><p>The upstream Kokoro project recommends full-precision weights for WebGPU. This is a larger model download and may consume more memory. Use Wi-Fi and close other heavy tabs before trying it.</p><button class="secondary" id="fp32">Test GPU FP32</button></section>
+<div id="results"></div><section class="panel" id="share" hidden><h2>Share results</h2><p>Play the successful samples if you want to check pronunciation and quality. Copy the report after testing.</p><button id="copy">Copy results</button><p id="copyStatus" role="status"></p><textarea id="export" aria-label="Result report" readonly hidden></textarea></section>
+<details class="panel"><summary>Test design</summary><p>Session A repeats the original first phrase and, if valid, switches to the previously silent phrase. Session B starts with the previously silent phrase, repeats it, and switches to the original first phrase if both pass. Session C begins with the longer phrase that previously timed out. Each session uses a separate worker, never concurrently. Invalid audio ends only that session. The FP32 option runs the original four phrases in sequence. Raw waveform statistics help separate non-finite model output, genuine silence, and WAV encoding or decoding issues.</p><p>First audio ready is the time to a complete decoded WAV, not speaker latency. All tests are local; model assets may be downloaded and cached. No Gemini calls or microphone permissions are used.</p></details>
+<p><a href="./hecate-voice-benchmark.html?v=1.0.0">Original comparison</a> · <a href="./assistant.html">Return to Hecate</a></p></main><script>
+'use strict';
+const VERSION='HEC-VOICE-STABILITY-1.1.0';
+const P={first:'Hello, I’m Hecate. Ready when you are.',warm1:'The soil holds water, supports roots, and provides habitat for countless organisms.',warm2:'Native wildflowers provide food for pollinators throughout the growing season. A diverse planting supports a healthier ecosystem.',warm3:'The sky is clear this morning. Let’s review our observations, compare the measurements, and decide what to investigate next.'};
+const PLAN=[
+ {key:'a',label:'A · FP16 same phrase, then switch',profile:'gpu16',phrases:['first','first','warm1']},
+ {key:'b',label:'B · FP16 fresh previously silent phrase',profile:'gpu16',phrases:['warm1','warm1','first']},
+ {key:'c',label:'C · FP16 fresh longer phrase',profile:'gpu16',phrases:['warm2']},
+ {key:'d',label:'D · FP32 full comparison',profile:'gpu32',phrases:['first','warm1','warm2','warm3']}
+];
+const el=id=>document.getElementById(id),state={busy:false,cancelled:false,current:null,reject:null,sequence:0,results:{}};
+function n(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function setStatus(s){el('status').textContent=s;}
+function sec(ms){return Number.isFinite(ms)?(ms/1000).toFixed(2)+' s':'—';}
+function fmt(x,d=3){return Number.isFinite(x)?x.toFixed(d):'—';}
+function pair(dl,k,v){dl.append(n('dt',k),n('dd',v));}
+function setBusy(b){state.busy=b;el('run').disabled=b;el('fp32').disabled=b;el('cancel').hidden=!b;el('copy').disabled=b;}
+function clear(k){const s=state.results[k];if(s)for(const a of s.samples)if(a.url)URL.revokeObjectURL(a.url);delete state.results[k];}
+function render(){
+ const out=el('results');out.replaceChildren();
+ for(const plan of PLAN){
+  const r=state.results[plan.key];if(!r)continue;
+  const box=n('section',undefined,'panel');box.append(n('h2',r.label),n('span',r.status,'badge'));
+  const dl=n('dl');pair(dl,'Load',sec(r.loadMs));pair(dl,'Valid samples',r.samples.filter(x=>x.valid).length+' / '+r.phrases.length);box.append(dl);
+  if(r.error)box.append(n('p',r.error,'failure'));
+  for(const a of r.samples){
+   const d=n('div',undefined,'trial');d.append(n('h3','Trial '+a.trial+' · '+a.phrase),n('p',P[a.phrase],'sampletext'),n('span',a.valid?'Valid':'Failed','badge'));
+   const m=n('dl');pair(m,'Audio ready',sec(a.readyMs));pair(m,'Synthesis',sec(a.generateMs));pair(m,'Audio duration',fmt(a.duration,2)+' s');pair(m,'Real-time factor',fmt(a.rtf,2)+'×');pair(m,'Raw peak',fmt(a.raw?.peak,5));pair(m,'Raw non-finite samples',a.raw?.available?String(a.raw.nonFinite):'Unavailable');pair(m,'Decoded peak',fmt(a.peak,5));pair(m,'GPU submissions',Number.isFinite(a.gpuSubmissions)?String(a.gpuSubmissions):'Unavailable');d.append(m);
+   if(a.error)d.append(n('p',a.error,'failure'));if(a.url){const audio=n('audio');audio.controls=true;audio.preload='none';audio.src=a.url;d.append(audio);}
+   box.append(d);
+  }
+  out.append(box);
+ }
+ el('share').hidden=!Object.keys(state.results).length;
+}
+function stopWorker(){if(state.current){state.current.terminate();state.current=null;}}
+function cancel(message){if(!state.busy)return;state.cancelled=true;setStatus(message);if(state.reject)state.reject(new Error(message));stopWorker();}
+function request(worker,type,data,ms,progress){
+ return new Promise((resolve,reject)=>{
+  if(state.cancelled){reject(new Error('Stopped'));return;}
+  const id=++state.sequence;let done=false,timer,phase=type;
+  const finish=(e,v)=>{if(done)return;done=true;clearTimeout(timer);worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;if(state.reject===abort)state.reject=null;e?reject(e):resolve(v);};
+  const abort=e=>finish(e);state.reject=abort;
+  worker.onmessage=({data:d})=>{
+   if(!d||d.id!==id)return;
+   if(d.type==='progress'){phase=d.message;progress?.(phase);return;}
+   if(d.type==='error')finish(new Error(d.message));else if(d.type===(type==='load'?'loaded':'sample'))finish(null,d);
+  };
+  worker.onerror=e=>{e.preventDefault?.();finish(new Error('Worker error: '+(e.message||phase)));};
+  worker.onmessageerror=()=>finish(new Error('Unreadable worker response'));
+  timer=setTimeout(()=>finish(new Error(type+' timed out during '+phase)),ms);
+  try{worker.postMessage({id,type,...data});}catch(e){finish(e);}
+ });
+}
+function deadline(p,ms){let t;return Promise.race([p,new Promise((_,j)=>{t=setTimeout(()=>j(new Error('WAV decoding timed out')),ms);})]).finally(()=>clearTimeout(t));}
+async function decode(wav,ctx){
+ if(!(wav instanceof ArrayBuffer)||wav.byteLength<44)throw new Error('Missing WAV data');
+ const b=await deadline(ctx.decodeAudioData(wav.slice(0)),15000);
+ let sum=0,count=0,peak=0,nonFinite=0,clip=0;
+ for(let c=0;c<b.numberOfChannels;c++)for(const x of b.getChannelData(c)){if(!Number.isFinite(x)){nonFinite++;continue;}count++;sum+=x*x;peak=Math.max(peak,Math.abs(x));if(Math.abs(x)>=.999)clip++;}
+ const rms=count?Math.sqrt(sum/count):0,duration=b.duration;
+ return {duration,rms,peak,nonFinite,clipPercent:count?100*clip/count:0,valid:Number.isFinite(duration)&&duration>0&&!!count&&nonFinite===0&&peak>0.0001&&rms>0.00001};
+}
+async function runSession(plan,ctx){
+ const r={...plan,status:'Running',samples:[],error:null};state.results[plan.key]=r;render();
+ let w;
+ try{
+  const start=performance.now();setStatus(plan.label+': opening model session…');
+  w=new Worker('./hecate-voice-stability-worker.js?v=1.1.0',{type:'module'});state.current=w;
+  const loaded=await request(w,'load',{profile:plan.profile},plan.profile==='gpu32'?300000:120000,s=>setStatus(plan.label+': '+s));
+  r.loadMs=performance.now()-start;r.workerLoad=loaded.loadMs;r.adapter=loaded.adapterInfo;r.queueObserver=loaded.queueObserver;render();
+  for(let i=0;i<plan.phrases.length;i++){
+   if(state.cancelled)throw new Error('Stopped');
+   const phrase=plan.phrases[i],a={trial:i+1,phrase,valid:false};
+   const t=performance.now();
+   try{
+    setStatus(plan.label+' · trial '+(i+1)+': inference');
+    const output=await request(w,'synthesize',{text:P[phrase]},45000,s=>setStatus(plan.label+' · trial '+(i+1)+': '+s));
+    a.generateMs=output.generateMs;a.workerMs=output.workerMs;a.encodeMs=output.encodeMs;a.inspectMs=output.inspectMs;a.raw=output.raw;a.gpuSubmissions=output.gpuSubmissions;a.wavReadyMs=performance.now()-t;
+    setStatus(plan.label+' · trial '+(i+1)+': verifying WAV');
+    const d=await decode(output.wav,ctx);if(state.cancelled)throw new Error('Stopped');
+    Object.assign(a,d);a.readyMs=performance.now()-t;a.rtf=d.duration>0?a.generateMs/(1000*d.duration):null;
+    if(a.raw?.available&&a.raw.nonFinite>0){a.valid=false;a.error='Raw model waveform contains non-finite values';}
+    if(a.raw?.available&&a.raw.length===0){a.valid=false;a.error='Raw model waveform is empty';}
+    if(!a.valid&&!a.error)a.error='Decoded waveform is silent or invalid';
+    if(a.valid)a.url=URL.createObjectURL(new Blob([output.wav],{type:'audio/wav'}));
+   }catch(e){a.error=String(e.message||e);a.valid=false;}
+   r.samples.push(a);render();
+   if(!a.valid){r.error=a.error;break;}
+  }
+  r.status=state.cancelled?'Stopped':r.samples.length===plan.phrases.length&&r.samples.every(a=>a.valid)?'Completed':'Failed';
+ }catch(e){r.error=String(e.message||e);r.status=state.cancelled?'Stopped':'Failed';}
+ finally{if(w)w.terminate();if(state.current===w)state.current=null;render();}
+}
+async function run(keys){
+ if(state.busy)return;state.cancelled=false;setBusy(true);el('copyStatus').textContent='';el('export').hidden=true;
+ for(const k of keys)clear(k);
+ let ctx;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Audio decoder unavailable');ctx=new AC();
+  for(let i=0;i<keys.length&&!state.cancelled;i++){
+   await runSession(PLAN.find(p=>p.key===keys[i]),ctx);
+   if(i<keys.length-1&&!state.cancelled){setStatus('Releasing worker before next independent session…');await new Promise(r=>setTimeout(r,1800));}
+  }
+  if(!state.cancelled)setStatus('Finished. Copy results and send them back.');
+ }catch(e){setStatus('Test failed to start: '+String(e.message||e));}
+ finally{stopWorker();state.reject=null;if(ctx)try{await ctx.close();}catch{}setBusy(false);render();}
+}
+function report(){const results={};for(const [k,r] of Object.entries(state.results)){const {samples,...rest}=r;results[k]={...rest,samples:samples.map(({url,...a})=>a)};}return JSON.stringify({benchmark:VERSION,model:'onnx-community/Kokoro-82M-v1.0-ONNX',kokoro:'1.2.1',voice:'af_nova',speechSpeed:1,notes:'Independent workers, sequential sessions; first audio ready is decoded WAV; no microphone or Gemini.',results},null,2);}
+el('run').onclick=()=>run(['a','b','c']);el('fp32').onclick=()=>run(['d']);el('cancel').onclick=()=>cancel('Stopped by owner.');
+el('copy').onclick=async()=>{const s=report(),area=el('export');area.value=s;try{await navigator.clipboard.writeText(s);el('copyStatus').textContent='Copied results.';}catch{area.hidden=false;area.focus();area.select();el('copyStatus').textContent='Select and copy the report below.';}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.busy)cancel('Stopped because the page was backgrounded. Keep this page visible.');});window.addEventListener('pagehide',()=>{if(state.busy)cancel('Page closed.');});
+</script></body></html>
