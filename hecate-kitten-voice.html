@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Hecate · Voice comparison</title><style>:root{color-scheme:dark;--bg:#0e241f;--surface:#19392f;--inset:#122c24;--text:#f1f7ef;--muted:#bdd1c3;--accent:#b9d8b0;--border:#36574a;--warn:#ffe2a1}*{box-sizing:border-box}body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif;margin:0}main{max-width:720px;margin:auto;padding:30px 20px 54px}header{margin-bottom:24px}h1{font-size:clamp(28px,7vw,37px);letter-spacing:-.035em;line-height:1.12;margin:8px 0 12px}h2{font-size:21px;margin:0 0 12px}h3{font-size:17px;margin:0}p{margin:8px 0 14px}.muted,small{color:var(--muted)}.panel{background:var(--surface);padding:18px;border:1px solid var(--border);border-radius:17px;margin:14px 0}button,select,textarea{font:inherit}button{width:100%;padding:13px 14px;border-radius:11px;border:1px solid transparent;background:var(--accent);color:var(--bg);font-weight:700;min-height:49px;margin:5px 0;cursor:pointer}button:disabled{opacity:.45}button.secondary{color:var(--text);background:var(--inset);border-color:var(--border)}select,textarea{display:block;width:100%;color:var(--text);background:var(--inset);border:1px solid var(--border);border-radius:10px;padding:11px;margin:6px 0 12px}label{display:block;margin-top:12px}#status{min-height:50px;overflow-wrap:anywhere}.trial{border-top:1px solid var(--border);padding-top:15px;margin-top:15px}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 10px;font-variant-numeric:tabular-nums}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:600}.state{color:var(--accent);font-size:14px;font-weight:700}.warn{color:var(--warn)}a{color:var(--accent)}textarea[hidden]{display:none}footer{margin-top:28px}</style></head>
+<body><main><header><h1>Hecate voice comparison</h1><p class="muted">Luna and Bella · Kitten Nano INT8 · CPU only</p><p>Find the fastest clear, natural voice. This test runs locally and does not change Hecate.</p></header>
+<section class="panel"><h2>Test voices</h2><p>First use downloads the model, pronunciation files and runtime. Keep the page open. No microphone, sign-in or Gemini requests.</p>
+<button id="kitten">Test Kitten voices</button><button id="cpu" class="secondary">Compare Kokoro CPU (optional)</button><button id="stop" class="secondary" disabled>Stop test</button><p id="status" role="status" aria-live="polite">Ready. Start with Kitten Nano.</p></section>
+<div id="results"></div>
+<section class="panel"><h2>Listening results</h2><button id="stopAudio" class="secondary">Stop audio</button><label>Audio route<select id="route"><option value="">Not selected</option><option value="speaker">iPhone speaker</option><option value="airpods">AirPods</option><option value="both">Both</option></select></label><label>Which voice do you prefer?<select id="favorite"><option value="">Not selected</option><option value="luna">Luna</option><option value="bella">Bella</option><option value="af_nova">Original Kokoro (Nova)</option><option value="none">None</option></select></label><button id="copy">Copy results</button><textarea id="export" hidden readonly rows="10" aria-label="Results JSON"></textarea></section>
+<footer><small>WAV-ready timing is not actual speaker latency. Ratings confirm audible quality. Test metadata stays locally; generated audio is not stored after reload. Kitten analytics disabled. HEC-KITTEN-VOICE-1.0.0.</small></footer></main>
+<script>(function(){
+'use strict';
+const VERSION='HEC-KITTEN-VOICE-1.0.0', STORE='hecate:kitten-voice:1.0.0';
+const PHRASES=[
+ {id:'first',text:'Hello, I’m Hecate. Ready when you are.'},
+ {id:'soil',text:'The soil holds water, supports roots, and provides habitat for countless organisms.'},
+ {id:'science',text:'Rhizobium bacteria fix nitrogen in association with legume roots.'}
+];
+const labels={kitten:'Kitten Nano INT8',cpu:'Kokoro CPU q8',luna:'Luna',bella:'Bella',af_nova:'Nova'};
+const $=id=>document.getElementById(id);
+let report={benchmark:VERSION,model:'KittenML/kitten-tts-nano-0.8-int8',sdkRevision:'c846fe92858f3447f4912226471f5a63983b3f94',baseline:'Kokoro 1.2.1 / q8 / af_nova',speechSpeed:1,notes:'WASM local synthesis, one worker at a time. Ready = WAV received and raw waveform validated, not acoustic playback. Model loads may be cached. Kitten model speed prior may differ from Kokoro. Listening quality is manually rated.',groups:{},favorite:'',route:''};
+try{const old=JSON.parse(localStorage.getItem(STORE)||'null');if(old?.benchmark===VERSION&&old.groups){report=old;for(const g of Object.values(report.groups))if(g.status==='Running')g.status='Interrupted (page restarted)';}}catch{}
+let busy=false,worker=null,abortRequest=null,seq=0,stopped=false,playing=null,previousSession=null;
+const clips=new Map(), player=new Audio();player.preload='none';
+const number=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—', seconds=x=>Number.isFinite(x)?number(x/1000)+' s':'—';
+function checkpoint(){try{localStorage.setItem(STORE,JSON.stringify(report));}catch{}}
+function status(s){$('status').textContent=s;}
+function stopPlayback(){
+ player.pause();player.removeAttribute('src');player.load();playing=null;
+ try{if(previousSession!==null&&navigator.audioSession)navigator.audioSession.type=previousSession;}catch{}
+ previousSession=null;
+}
+function play(k){
+ const url=clips.get(k);if(!url)return;
+ stopPlayback();playing=k;
+ try{if(navigator.audioSession){previousSession=navigator.audioSession.type;navigator.audioSession.type='playback';}}catch{}
+ player.src=url;const current=performance.now();
+ const sample=findSample(k);if(sample){sample.playback={requested:true,ended:false,error:null};checkpoint();}
+ player.play().then(()=>{if(playing===k&&sample){sample.playback.playPromiseMs=Math.round(performance.now()-current);checkpoint();}if(playing===k)status('Playing '+labels[sample?.voice]+' · listen, then rate below.');}).catch(e=>{if(playing===k){if(sample){sample.playback.error=String(e.message||e);checkpoint();}status('Playback failed: '+e.message);stopPlayback();}});
+}
+function findSample(k){for(const g of Object.values(report.groups))for(const s of g.samples||[])if(s.key===k)return s;return null;}
+player.addEventListener('ended',()=>{const s=findSample(playing);if(s){s.playback.ended=true;checkpoint();}stopPlayback();status('Playback finished. Please rate what you heard.');});
+player.addEventListener('error',()=>{if(!playing)return;const s=findSample(playing);if(s){s.playback.error=player.error?.message||'Media error';checkpoint();}stopPlayback();status('Audio playback error.');});
+function el(tag,txt,cls){const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x;}
+function field(dl,label,value){dl.append(el('dt',label),el('dd',value));}
+function rating(sample){
+ const wrap=el('label','Listening quality');const select=el('select');
+ for(const [v,t] of [['','Not rated'],['clear','Clear and natural'],['robotic','Clear but robotic'],['garbled','Garbled or distorted'],['silent','Silent'],['pronunciation','Pronunciation issue']]){const o=el('option',t);o.value=v;select.append(o);}
+ select.value=sample.rating||'';select.onchange=()=>{sample.rating=select.value;checkpoint();};wrap.append(select);return wrap;
+}
+function render(){
+ $('kitten').disabled=busy;$('cpu').disabled=busy;$('stop').disabled=!busy;
+ $('favorite').value=report.favorite||'';$('route').value=report.route||'';
+ const out=$('results');out.replaceChildren();
+ for(const name of ['kitten','cpu']){
+  const group=report.groups[name];if(!group)continue;
+  const c=el('section',undefined,'panel');c.append(el('h2',labels[name]),el('span',group.status,'state'));
+  const dl=el('dl');field(dl,'Model loading',seconds(group.loadMs));field(dl,'Startup to first WAV',seconds(group.startupMs));field(dl,'Valid samples',String((group.samples||[]).filter(s=>s.valid).length)+' / '+(name==='kitten'?6:3));
+  if(group.pending)field(dl,'Last pending',group.pending);c.append(dl);
+  if(group.error)c.append(el('p',group.error,'warn'));
+  for(const sample of group.samples||[]){
+   const row=el('div',undefined,'trial');row.append(el('h3',labels[sample.voice]+' · '+sample.phrase),el('p',sample.text,'muted'));
+   const d=el('dl');field(d,'Audio ready',seconds(sample.readyMs));field(d,'Synthesis',seconds(sample.generateMs));field(d,'Audio duration',number(sample.duration)+' s');field(d,'Real-time factor',number(sample.rtf)+'×');field(d,'Waveform',sample.valid?'Valid':'Failed');row.append(d);
+   if(sample.error)row.append(el('p',sample.error,'warn'));
+   if(sample.valid){
+    if(clips.has(sample.key)){const b=el('button','Play sample','secondary');b.onclick=()=>play(sample.key);row.append(b);}
+    else row.append(el('small','Sample metadata recovered; audio is not retained after reload.'));
+    row.append(rating(sample));
+   }
+   c.append(row);
+  }
+  out.append(c);
+ }
+}
+function request(w,type,params,ms){
+ return new Promise((resolve,reject)=>{
+  const id=++seq;let timer;
+  function clean(){clearTimeout(timer);w.removeEventListener('message',onMessage);w.removeEventListener('error',onError);w.removeEventListener('messageerror',onError);if(abortRequest===abort)abortRequest=null;}
+  function abort(){clean();reject(Error('Stopped'));}
+  function onError(e){clean();reject(Error(e?.message||'Worker failed or was terminated'));}
+  function onMessage(e){const d=e.data;if(d?.id!==id)return;if(d.type==='progress'){status(d.message);return;}clean();if(d.type==='error')reject(Error(d.message));else if(d.type===(type==='load'?'loaded':'sample'))resolve(d);else reject(Error('Unexpected worker response'));}
+  abortRequest=abort;w.addEventListener('message',onMessage);w.addEventListener('error',onError);w.addEventListener('messageerror',onError);
+  timer=setTimeout(()=>{clean();reject(Error(type+' timed out'));},ms);
+  try{w.postMessage({id,type,...params});}catch(e){clean();reject(e);}
+ });
+}
+function validate(y){
+ const a=y.raw;if(!a?.available||!Number.isFinite(a.sampleRate)||a.sampleRate<=0||!a.length||a.nonFinite||!Number.isFinite(a.rms)||a.rms<.0001||!Number.isFinite(a.peak)||a.peak<.001)throw Error('Raw waveform invalid or silent');
+ if(!(y.wav instanceof ArrayBuffer)||y.wav.byteLength<44)throw Error('Missing WAV output');
+ const v=new DataView(y.wav);if(v.getUint32(0)!==0x52494646||v.getUint32(8)!==0x57415645)throw Error('Invalid WAV header');
+ return a.length/a.sampleRate;
+}
+async function run(name){
+ if(busy)return;stopPlayback();busy=true;stopped=false;
+ const old=report.groups[name];for(const s of old?.samples||[]){const u=clips.get(s.key);if(u)URL.revokeObjectURL(u);clips.delete(s.key);}
+ const group={status:'Running',samples:[],pending:'Model loading',loadMs:null,error:null};report.groups[name]=group;checkpoint();render();
+ let start=performance.now();
+ try{
+  status('Initializing '+labels[name]+'…');
+  worker=name==='kitten'?new Worker('./hecate-kitten-voice-worker.js?v=1.0.0'):new Worker('./hecate-voice-stability-worker.js?v=1.1.0',{type:'module'});
+  const loaded=await request(worker,'load',name==='kitten'?{}:{profile:'cpu'},180000);
+  group.loadMs=Math.round(performance.now()-start);group.workerLoadMs=loaded.loadMs;group.runtime={backend:'wasm',configuredThreads:loaded.configuredThreads??null,analytics:loaded.analytics??null};checkpoint();render();
+  const trials=PHRASES.flatMap(p=>(name==='kitten'?['luna','bella']:['af_nova']).map(voice=>({p,voice})));
+  for(let i=0;i<trials.length;i++){
+   if(stopped)throw Error('Stopped');
+   const {p,voice}=trials[i], key=name+':'+voice+':'+p.id;
+   group.pending=labels[voice]+' · '+p.id+' ('+(i+1)+' / '+trials.length+')';checkpoint();status(group.pending+' — generating…');render();
+   const sample={key,voice,phrase:p.id,text:p.text,rating:'',valid:false};
+   try{
+    const begin=performance.now(),y=await request(worker,'synthesize',{text:p.text,voice},60000);sample.readyMs=Math.round(performance.now()-begin);sample.generateMs=Math.round(y.generateMs);sample.raw=y.raw;sample.duration=validate(y);sample.rtf=y.generateMs/1000/sample.duration;sample.effectiveSpeed=y.effectiveSpeed??null;
+    const url=URL.createObjectURL(new Blob([y.wav],{type:'audio/wav'}));clips.set(key,url);sample.valid=true;
+    if(i===0)group.startupMs=Math.round(performance.now()-start);
+   }catch(e){sample.error=String(e.message||e);group.samples.push(sample);checkpoint();throw e;}
+   group.samples.push(sample);group.pending=null;checkpoint();render();
+  }
+  group.status='Completed';status('Completed. Play Luna and Bella, rate each sample, and select your favorite.');
+ }catch(e){group.status=stopped?'Stopped':'Failed';group.error=String(e.message||e);status(group.status+': '+group.error);}
+ finally{if(worker)worker.terminate();worker=null;abortRequest=null;busy=false;checkpoint();render();}
+}
+$('kitten').onclick=()=>run('kitten');$('cpu').onclick=()=>run('cpu');
+$('stop').onclick=()=>{if(!busy)return;stopped=true;abortRequest?.();worker?.terminate();};
+$('stopAudio').onclick=()=>{stopPlayback();status('Playback stopped.');};
+$('favorite').onchange=()=>{report.favorite=$('favorite').value;checkpoint();};
+$('route').onchange=()=>{report.route=$('route').value;checkpoint();};
+$('copy').onclick=async()=>{const json=JSON.stringify(report,null,2);$('export').value=json;try{await navigator.clipboard.writeText(json);status('Results copied. Paste them into our chat.');}catch{$('export').hidden=false;$('export').focus();$('export').select();status('Select and copy the results below.');}};
+window.addEventListener('pagehide',()=>{checkpoint();worker?.terminate();stopPlayback();for(const u of clips.values())URL.revokeObjectURL(u);});
+checkpoint();render();if(Object.keys(report.groups).length)status('Saved measurements restored. Tap Test Kitten voices to generate new audio.');
+})();</script></body></html>
