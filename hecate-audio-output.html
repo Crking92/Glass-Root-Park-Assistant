@@ -1,0 +1,130 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Hecate · Audio output diagnosis</title><style>
+:root{color-scheme:dark;--bg:#0d211c;--surface:#19382f;--inset:#132d25;--text:#f1f7ee;--muted:#c2d4c7;--accent:#b8d7b0;--border:#36564b;--warn:#ffe0a8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:28px 20px 40px}header{margin-bottom:24px}h1{font-size:clamp(26px,7vw,34px);line-height:1.15;margin:8px 0 10px}h2{font-size:20px;margin:0 0 10px}h3{font-size:16px;margin:0}p{margin:8px 0 14px}small,.muted{color:var(--muted)}.panel{padding:18px;margin:14px 0;background:var(--surface);border:1px solid var(--border);border-radius:16px}button,select,textarea{font:inherit}button{width:100%;border:1px solid transparent;border-radius:12px;padding:13px 14px;margin:6px 0;background:var(--accent);color:var(--bg);font-weight:700;min-height:48px;cursor:pointer}button.secondary{color:var(--text);background:var(--inset);border-color:var(--border)}button:disabled{opacity:.48;cursor:default}button[hidden],section[hidden]{display:none}a{color:var(--accent)}#status{min-height:3em;white-space:pre-wrap;overflow-wrap:anywhere}details{margin-top:10px;border-top:1px solid var(--border);padding-top:12px}summary{cursor:pointer;font-weight:600}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:10px 0;gap:7px 10px;font-variant-numeric:tabular-nums}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}.trial{padding:12px 0;border-bottom:1px solid var(--border)}.trial:last-child{border:0}.failure{color:var(--warn);overflow-wrap:anywhere}audio{width:100%;height:44px;margin:5px 0 2px}select{max-width:100%;width:100%;padding:10px;border-radius:8px;margin-top:5px;background:var(--inset);color:var(--text);border:1px solid var(--border)}textarea{display:block;resize:vertical;background:var(--inset);color:var(--text);width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;min-height:130px;overflow-wrap:anywhere}#export[hidden]{display:none}.badge{display:inline-block;border-radius:99px;padding:3px 10px;font-weight:650;background:var(--inset);color:var(--accent);font-size:13px}.quality{margin-top:14px}.big{font-size:24px;font-weight:750;color:var(--accent)}.sampletext{font-size:14px;color:var(--muted)}@media(min-width:600px){.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+</style><style>.actions{display:grid;gap:4px}.sample{padding:14px 0;border-top:1px solid var(--border)}.feedback{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.feedback button{font-size:14px;padding:8px}</style></head><body><main>
+<header><small>Hecate · Isolated diagnostic · 1.4.0</small><h1>Audio output check</h1><p class="muted">Separate voice-model distortion from iPhone browser playback and audio routing.</p></header>
+<section class="panel"><h2>1. Check the audio route</h2><p>Choose your actual output on the iPhone first. This selector labels the report; it does not switch your device.</p><label for="route">Actual output</label><select id="route"><option value="speaker">iPhone speaker</option><option value="airpods">AirPods</option><option value="other">Other output</option></select><p class="muted">Start at a comfortable low media volume. Test with the speaker first, then AirPods if needed.</p><p id="status" role="status" aria-live="polite">Ready. A one-second soft test tone is available without loading a voice model.</p><button id="stop" class="secondary" hidden>Stop audio / test</button>
+<div class="sample"><h3>Test tone · no voice model</h3><p class="muted">All three buttons use exactly the same WAV file.</p><div class="actions"><button id="tone-native">Play tone · media player</button><button class="secondary" id="tone-webauto">Play tone · original WebAudio</button><button class="secondary" id="tone-webplay">Play tone · playback audio session</button></div></div>
+</section>
+<section class="panel" id="feedback" hidden><h2>What did you hear?</h2><p id="feedbackLabel"></p><div class="feedback"><button id="clearSound">Clear</button><button id="garbledSound" class="secondary">Garbled</button><button id="silentSound" class="secondary">Silent</button></div><p id="rated" role="status"></p></section>
+<section class="panel"><h2>2. Compare the actual voice</h2><p>Generate the same short phrase using CPU q8 and GPU FP16. The models load sequentially; the same bytes from each model can be played with either output method. No Gemini or microphone is used.</p><button id="generate">Prepare both voice samples</button>
+<div class="sample"><h3>CPU q8 · existing voice</h3><p id="cpuStatus" class="muted">Not prepared.</p><button id="cpu-native" disabled>Play CPU · media player</button><button class="secondary" id="cpu-webauto" disabled>Play CPU · original WebAudio</button><button class="secondary" id="cpu-webplay" disabled>Play CPU · playback audio session</button></div>
+<div class="sample"><h3>GPU FP16 · accelerated voice</h3><p id="gpuStatus" class="muted">Not prepared.</p><button id="gpu-native" disabled>Play GPU · media player</button><button class="secondary" id="gpu-webauto" disabled>Play GPU · original WebAudio</button><button class="secondary" id="gpu-webplay" disabled>Play GPU · playback audio session</button></div>
+</section>
+<section class="panel" id="results"><h2>Results</h2><div id="history"><p class="muted">No tests yet.</p></div><button id="copy">Copy results</button><p id="copyStatus" role="status"></p><textarea readonly hidden id="export" aria-label="Diagnostic report"></textarea><button id="clear" class="secondary">Clear saved results</button><p id="storage" class="muted"></p></section>
+<details class="panel"><summary>Test methods</summary><p>The media player uses HTMLAudio with a local WAV blob. Original WebAudio uses the browser's automatic audio session selection; playback session explicitly requests media playback mode if the browser supports it. A new AudioContext is created on each tap so a previous output route is not intentionally reused. Audio session mode is restored after each test. A successful browser playback event alone does not prove that sound was audible; your feedback is required.</p><p>The diagnostic stores only fixed-phrase metadata, event outcomes and your manually selected route and ratings locally. Audio blobs are not stored or uploaded. Production Hecate remains unchanged.</p></details>
+<p><a href="./hecate-voice-playback.html?v=1.3.0">Previous playback preview</a> · <a href="./assistant.html">Return to Hecate</a></p></main><script>
+'use strict';
+const VERSION='HEC-AUDIO-OUTPUT-1.4.0',KEY='hecate.audio.output.1.4.0',PHRASE='Hello, I’m Hecate. Ready when you are.';
+const LABEL={tone:'Test tone',cpu:'CPU q8',gpu:'GPU FP16'},METHOD={native:'Media player',webauto:'Original WebAudio',webplay:'Playback audio session'};
+const state={busy:false,cancelled:false,worker:null,reject:null,seq:0,source:null,context:null,media:null,activeTest:null,last:null,clip:{},report:{benchmark:VERSION,voice:'af_nova',model:'onnx-community/Kokoro-82M-v1.0-ONNX',kokoro:'1.2.1',phrase:PHRASE,generated:{},tests:[],pending:null},saved:true};
+const el=id=>document.getElementById(id);
+function n(tag,text,cls){const a=document.createElement(tag);if(text!==undefined)a.textContent=text;if(cls)a.className=cls;return a;}
+function status(s){el('status').textContent=s;}
+function sec(n){return Number.isFinite(n)?(n/1000).toFixed(2)+' s':'—';}
+function tone(){
+ const rate=24000,length=rate,buf=new ArrayBuffer(44+length*2),v=new DataView(buf),str=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i));};
+ str(0,'RIFF');v.setUint32(4,36+length*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,length*2,true);
+ for(let i=0;i<length;i++){const fade=Math.min(1,i/480,(length-1-i)/480);v.setInt16(44+i*2,Math.round(32767*.07*fade*Math.sin(2*Math.PI*440*i/rate)),true);}return buf;
+}
+function wavInfo(buf){
+ if(!(buf instanceof ArrayBuffer)||buf.byteLength<44)throw new Error('WAV too short');
+ const v=new DataView(buf),id=o=>String.fromCharCode(...new Uint8Array(buf,o,4));
+ if(id(0)!=='RIFF'||id(8)!=='WAVE')throw new Error('Invalid WAV header');let info={},offset=12;
+ while(offset+8<=buf.byteLength){
+  const name=id(offset),len=v.getUint32(offset+4,true),p=offset+8;if(p+len>buf.byteLength)throw new Error('Truncated WAV chunk');
+  if(name==='fmt '&&len>=16)info={...info,format:v.getUint16(p,true),channels:v.getUint16(p+2,true),sampleRate:v.getUint32(p+4,true),byteRate:v.getUint32(p+8,true),bits:v.getUint16(p+14,true)};
+  if(name==='data')info.dataBytes=len;offset=p+len+(len%2);
+ }
+ if(!info.sampleRate||!info.channels||!info.dataBytes||!info.byteRate)throw new Error('Invalid WAV format/data');return {...info,duration:info.dataBytes/info.byteRate,bytes:buf.byteLength};
+}
+function save(){if(!state.saved)return;try{localStorage.setItem(KEY,JSON.stringify(state.report));}catch{state.saved=false;el('storage').textContent='Local storage unavailable; copy results before leaving.';}}
+function restore(){try{const raw=localStorage.getItem(KEY);if(raw){const r=JSON.parse(raw);if(r.benchmark===VERSION&&Array.isArray(r.tests)){state.report=r;if(r.pending){r.interrupted=r.pending;r.pending=null;save();}if(r.tests.length)state.last=r.tests.at(-1);}}}catch{state.saved=false;}}
+function checkpoint(phase,extra={}){state.report.pending={phase,...extra};save();}
+function setBusy(b){
+ state.busy=b;el('stop').hidden=!b;el('generate').disabled=b;el('route').disabled=b;el('clear').disabled=b;el('copy').disabled=b;
+ for(const clip of Object.keys(LABEL))for(const method of Object.keys(METHOD))el(clip+'-'+method).disabled=b||!state.clip[clip];
+ for(const id of ['clearSound','garbledSound','silentSound'])el(id).disabled=b||!state.last;
+}
+function render(){
+ const box=el('history');box.replaceChildren();if(!state.report.tests.length)box.append(n('p','No completed playback tests yet.','muted'));
+ for(const t of state.report.tests){const d=n('div',undefined,'trial');d.append(n('h3',LABEL[t.clip]+' · '+METHOD[t.method]),n('p',t.route+' · '+t.status+' · Heard: '+(t.heard||'not rated'),'muted'));if(t.error)d.append(n('p',t.error,'failure'));if(t.contextRate)d.append(n('small','AudioContext: '+t.contextRate+' Hz'));box.append(d);}
+ if(state.report.interrupted)box.append(n('p','Previous interruption: '+state.report.interrupted.phase,'muted'));
+ el('feedback').hidden=!state.last;el('feedbackLabel').textContent=state.last?LABEL[state.last.clip]+' · '+METHOD[state.last.method]+' · '+state.last.route:'';
+ el('rated').textContent=state.last?.heard?'Recorded: '+state.last.heard:'Select what you actually heard.';
+ for(const k of ['cpu','gpu']){const r=state.report.generated[k];el(k+'Status').textContent=state.clip[k]?'Prepared · '+sec(r?.generateMs)+' synthesis':r?'Previous result: '+r.status+'; press Prepare to reload audio.':'Not prepared.';}
+ setBusy(state.busy);
+}
+function session(mode){
+ const data={available:false,requested:mode,previous:null,actual:null,error:null};try{if(navigator.audioSession){data.available=true;data.previous=navigator.audioSession.type;navigator.audioSession.type=mode;data.actual=navigator.audioSession.type;}}catch(e){data.error=String(e.message||e);}return data;
+}
+function restoreSession(s){if(!s?.available||!s.previous)return;try{navigator.audioSession.type=s.previous;}catch{}}
+function deadline(p,ms,label){let t;return Promise.race([p,new Promise((_,j)=>{t=setTimeout(()=>j(new Error(label+' timed out')),ms);})]).finally(()=>clearTimeout(t));}
+function event(test,name,extra={}){test.events.push({name,ms:Math.round(performance.now()-test._start),...extra});}
+function begin(clip,method){
+ const t={clip,method,route:el('route').value,status:'Running',heard:'',events:[],sourceWav:wavInfo(state.clip[clip]),_start:performance.now()};
+ state.activeTest=t;state.last=null;setBusy(true);state.cancelled=false;checkpoint('Playback',{clip,method,route:t.route});status('Playing '+LABEL[clip]+' · '+METHOD[method]+'…');return t;
+}
+function recordEnd(t,finished,error){
+ if(state.activeTest!==t)return;
+ t.status=finished;t.error=error||null;delete t._start;state.report.tests.push(t);state.report.pending=null;state.activeTest=null;state.last=t;save();setBusy(false);render();status(finished==='Completed'?'Playback event completed. Tell me whether you heard it clearly.':finished+': '+(error||'playback stopped')+'. Rate what you heard.');el('feedback').scrollIntoView?.({block:'nearest'});
+}
+async function playNative(clip){
+ if(state.busy||!state.clip[clip])return;const t=begin(clip,'native');let a,url,s;let finished=false;
+ const end=(ok,error)=>{if(finished)return;finished=true;clearTimeout(timer);if(a){try{a.pause();a.removeAttribute('src');a.load();}catch{}a.onplaying=null;a.onended=null;a.onerror=null;}if(url)URL.revokeObjectURL(url);state.media=null;state.nativeEnd=null;restoreSession(s);recordEnd(t,ok?'Completed':state.cancelled?'Stopped':'Failed',error);};
+ let timer=setTimeout(()=>end(false,'Media playback did not finish'),15000);state.nativeEnd=end;
+ try{
+  s=session('auto');t.session=s;url=URL.createObjectURL(new Blob([state.clip[clip]],{type:'audio/wav'}));a=new Audio();state.media=a;a.preload='auto';a.src=url;a.playsInline=true;
+  a.onplaying=()=>event(t,'playing',{time:a.currentTime,duration:Number.isFinite(a.duration)?a.duration:null});a.onended=()=>{event(t,'ended',{time:a.currentTime});end(true);};a.onerror=()=>end(false,'Media element error '+String(a.error?.code||'unknown'));
+  event(t,'play requested');const p=a.play();if(p?.then)await p;if(!finished)event(t,'play promise resolved');
+ }catch(e){end(false,String(e.message||e));}
+}
+async function playWeb(clip,method){
+ if(state.busy||!state.clip[clip])return;const t=begin(clip,method);let ctx,source,s;
+ try{
+  s=session(method==='webplay'?'playback':'auto');t.session=s;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('AudioContext unavailable');
+  ctx=new AC();state.context=ctx;t.contextRate=ctx.sampleRate;event(t,'context created',{state:ctx.state});await deadline(ctx.resume(),7000,'Audio unlock');
+  if(ctx.state!=='running')throw new Error('AudioContext not running');event(t,'context resumed',{state:ctx.state});const b=await deadline(ctx.decodeAudioData(state.clip[clip].slice(0)),12000,'WAV decoding');if(state.cancelled)throw new Error('Stopped');
+  t.decoded={rate:b.sampleRate,duration:b.duration,channels:b.numberOfChannels};source=ctx.createBufferSource();state.source=source;source.buffer=b;source.connect(ctx.destination);
+  let resolveEnd;const ended=new Promise(r=>resolveEnd=r);source.onended=()=>resolveEnd();event(t,'source start',{state:ctx.state});source.start();await deadline(ended,Math.max(7000,b.duration*1000+5000),'WebAudio playback');event(t,'source ended',{state:ctx.state});if(state.cancelled)throw new Error('Stopped');
+  t.finishStatus='Completed';
+ }catch(e){t.finishStatus=state.cancelled?'Stopped':'Failed';t.finishError=String(e.message||e);}
+ finally{if(source)try{source.disconnect();}catch{}state.source=null;state.context=null;if(ctx)try{await deadline(ctx.close(),2000,'Context close');}catch{}restoreSession(s);recordEnd(t,t.finishStatus||'Failed',t.finishError);}
+}
+function stopWorker(){if(state.worker){state.worker.terminate();state.worker=null;}}
+function stop(){
+ if(!state.busy)return;state.cancelled=true;status('Stopping…');if(state.nativeEnd)state.nativeEnd(false,'Stopped by owner');if(state.source)try{state.source.stop();}catch{}if(state.context)try{state.context.close().catch(()=>{});}catch{}
+ if(state.reject)state.reject(new Error('Stopped by owner'));stopWorker();
+}
+function req(w,type,data,time){
+ return new Promise((resolve,reject)=>{
+  if(state.cancelled){reject(new Error('Stopped'));return;}const id=++state.seq;let done=false,timer;
+  const finish=(e,v)=>{if(done)return;done=true;clearTimeout(timer);w.onmessage=null;w.onerror=null;if(state.reject===abort)state.reject=null;e?reject(e):resolve(v);},abort=e=>finish(e);
+  state.reject=abort;w.onmessage=({data:d})=>{if(!d||d.id!==id)return;if(d.type==='progress'){status(d.message);return;}if(d.type==='error')finish(new Error(d.message));else if(d.type===(type==='load'?'loaded':'sample'))finish(null,d);};
+  w.onerror=e=>{e.preventDefault?.();finish(new Error('Worker error: '+(e.message||'unknown')));};timer=setTimeout(()=>finish(new Error(type+' timed out')),time);
+  try{w.postMessage({id,type,...data});}catch(e){finish(e);}
+ });
+}
+async function prepareOne(clip,profile){
+ const r={status:'Running',profile};state.report.generated[clip]=r;delete state.clip[clip];checkpoint('Generate '+clip);render();let w;
+ try{
+  status('Loading '+LABEL[clip]+'…');const start=performance.now();w=new Worker('./hecate-voice-stability-worker.js?v=1.1.0',{type:'module'});state.worker=w;const x=await req(w,'load',{profile},120000);r.loadMs=performance.now()-start;r.adapter=x.adapterInfo;status('Generating '+LABEL[clip]+'…');
+  const y=await req(w,'synthesize',{text:PHRASE},40000);if(state.cancelled)throw new Error('Stopped');r.generateMs=y.generateMs;r.raw=y.raw;r.gpuSubmissions=y.gpuSubmissions;r.wav=wavInfo(y.wav);
+  if(y.raw?.available&&(y.raw.nonFinite||!y.raw.length||y.raw.peak<=.0001||y.raw.rms<=.00001))throw new Error('Invalid raw model output');
+  state.clip[clip]=y.wav;r.status='Prepared';
+ }catch(e){r.status=state.cancelled?'Stopped':'Failed';r.error=String(e.message||e);}
+ finally{if(w)w.terminate();if(state.worker===w)state.worker=null;state.report.pending=null;save();render();}
+}
+async function prepare(){
+ if(state.busy)return;state.cancelled=false;setBusy(true);try{
+  await prepareOne('cpu','cpu');if(!state.cancelled){status('Releasing CPU model…');await new Promise(r=>setTimeout(r,1800));}
+  if(!state.cancelled)await prepareOne('gpu','gpu16');
+  if(!state.cancelled)status('Preparation finished. Play the CPU and GPU using the same method to compare.');
+ }finally{stopWorker();state.reject=null;state.report.pending=null;save();setBusy(false);render();}
+}
+function rate(value){if(state.busy||!state.last)return;state.last.heard=value;save();render();}
+for(const clip of Object.keys(LABEL))for(const method of Object.keys(METHOD))el(clip+'-'+method).onclick=()=>method==='native'?playNative(clip):playWeb(clip,method);
+el('generate').onclick=prepare;el('stop').onclick=stop;el('clearSound').onclick=()=>rate('clear');el('garbledSound').onclick=()=>rate('garbled');el('silentSound').onclick=()=>rate('silent');
+el('copy').onclick=async()=>{const value=JSON.stringify(state.report,null,2);el('export').value=value;try{await navigator.clipboard.writeText(value);el('copyStatus').textContent='Copied results.';}catch{el('export').hidden=false;el('export').focus();el('export').select();el('copyStatus').textContent='Select and copy the report.';}};
+el('clear').onclick=()=>{if(state.busy)return;state.report={benchmark:VERSION,model:'onnx-community/Kokoro-82M-v1.0-ONNX',kokoro:'1.2.1',voice:'af_nova',phrase:PHRASE,generated:{},tests:[],pending:null};state.last=null;delete state.clip.cpu;delete state.clip.gpu;try{localStorage.removeItem(KEY);status('Saved results cleared.');}catch{status('Displayed results cleared; browser storage could not be cleared.');}render();};
+window.addEventListener('pagehide',()=>{if(state.busy)stop();});state.clip.tone=tone();restore();el('storage').textContent=state.saved?'Fixed-test metadata saved locally; no audio stored.':'Local storage unavailable.';render();
+</script></body></html>
