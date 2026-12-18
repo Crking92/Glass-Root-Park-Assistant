@@ -1,0 +1,155 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Hecate · Lightweight speech test</title><style>
+:root{color-scheme:dark;--bg:#0d211c;--surface:#19382f;--inset:#132d25;--text:#f1f7ee;--muted:#c2d4c7;--accent:#b8d7b0;--border:#36564b;--warn:#ffe0a8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:28px 20px 40px}header{margin-bottom:24px}h1{font-size:clamp(26px,7vw,34px);line-height:1.15;margin:8px 0 10px}h2{font-size:20px;margin:0 0 10px}h3{font-size:16px;margin:0}p{margin:8px 0 14px}small,.muted{color:var(--muted)}.panel{padding:18px;margin:14px 0;background:var(--surface);border:1px solid var(--border);border-radius:16px}button,select,textarea{font:inherit}button{width:100%;border:1px solid transparent;border-radius:12px;padding:13px 14px;margin:6px 0;background:var(--accent);color:var(--bg);font-weight:700;min-height:48px;cursor:pointer}button.secondary{color:var(--text);background:var(--inset);border-color:var(--border)}button:disabled{opacity:.48;cursor:default}button[hidden],section[hidden]{display:none}a{color:var(--accent)}#status{min-height:3em;white-space:pre-wrap;overflow-wrap:anywhere}details{margin-top:10px;border-top:1px solid var(--border);padding-top:12px}summary{cursor:pointer;font-weight:600}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:10px 0;gap:7px 10px;font-variant-numeric:tabular-nums}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}.trial{padding:12px 0;border-bottom:1px solid var(--border)}.trial:last-child{border:0}.failure{color:var(--warn);overflow-wrap:anywhere}audio{width:100%;height:44px;margin:5px 0 2px}select{max-width:100%;width:100%;padding:10px;border-radius:8px;margin-top:5px;background:var(--inset);color:var(--text);border:1px solid var(--border)}textarea{display:block;resize:vertical;background:var(--inset);color:var(--text);width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;min-height:130px;overflow-wrap:anywhere}#export[hidden]{display:none}.badge{display:inline-block;border-radius:99px;padding:3px 10px;font-weight:650;background:var(--inset);color:var(--accent);font-size:13px}.quality{margin-top:14px}.big{font-size:24px;font-weight:750;color:var(--accent)}.sampletext{font-size:14px;color:var(--muted)}@media(min-width:600px){.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+</style></head><body><main>
+<header><small>Hecate · Isolated diagnostic · 1.2.0</small><h1>Short speech test</h1><p class="muted">Can faster FP16 speech remain stable if that speech is generated in short chunks?</p></header>
+<section class="panel"><h2>Lightweight FP16 run</h2><p>Runs one model in one worker. Uses eight brief, fixed phrases and stops at the first invalid result. No FP32 download, microphone, account or cloud AI calls.</p><p class="muted">Close other heavy tabs, keep this tab visible and use Wi-Fi if possible. Progress metadata is saved on this device before each trial so an interrupted run can be reported after reopening. Audio itself is not saved.</p><button id="run">Run short speech test</button><button class="secondary" id="stop" hidden>Stop test</button><p id="status" role="status" aria-live="polite">Ready.</p><p id="storage" class="muted"></p></section>
+<section id="result" class="panel" hidden></section>
+<section id="share" class="panel" hidden><h2>Share results</h2><p>Copy results, even if the test was interrupted. Reopening does not start another test.</p><button id="copy">Copy results</button><button id="clear" class="secondary">Clear saved results</button><p id="copyStatus" role="status"></p><textarea readonly hidden id="export" aria-label="Benchmark report"></textarea></section>
+<details class="panel"><summary>About the test</summary><p>The first and last phrases are known-good controls. The other phrases divide the two previously problematic inputs into exact, shorter sections. Results measure complete validated WAV readiness and generation time, not actual speaker latency or naturalness. The raw and decoded waveforms must pass validation. Only fixed test phrase metrics, elapsed times and the current trial are saved under a dedicated local browser key. There is no automatic submission, restart, or retry.</p></details>
+<p><a href="./hecate-voice-stability.html?v=1.1.0">Previous diagnosis</a> · <a href="./assistant.html">Return to Hecate</a></p></main><script>
+'use strict';
+const VERSION='HEC-VOICE-CHUNKS-1.2.0',KEY='hecate.voice.chunks.1.2.0';
+const P=[
+ {id:'control-first',group:'control',text:'Hello, I’m Hecate. Ready when you are.'},
+ {id:'soil-1',group:'soil',text:'The soil holds water,'},
+ {id:'soil-2',group:'soil',text:'supports roots,'},
+ {id:'soil-3',group:'soil',text:'and provides habitat for countless organisms.'},
+ {id:'flowers-1',group:'flowers',text:'Native wildflowers provide food for pollinators'},
+ {id:'flowers-2',group:'flowers',text:'throughout the growing season.'},
+ {id:'flowers-3',group:'flowers',text:'A diverse planting supports a healthier ecosystem.'},
+ {id:'control-last',group:'control',text:'Hello, I’m Hecate. Ready when you are.'}
+];
+const el=id=>document.getElementById(id),state={busy:false,cancelled:false,worker:null,reject:null,sequence:0,report:null,urls:{},saved:true};
+function n(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
+function status(s){el('status').textContent=s;}
+function sec(ms){return Number.isFinite(ms)?(ms/1000).toFixed(2)+' s':'—';}
+function fmt(x,d=3){return Number.isFinite(x)?x.toFixed(d):'—';}
+function pair(dl,k,v){dl.append(n('dt',k),n('dd',v));}
+function setBusy(b){state.busy=b;el('run').disabled=b;el('stop').hidden=!b;el('clear').disabled=b;el('copy').disabled=b;}
+function checkStorage(){
+ try{const k=KEY+'.probe';localStorage.setItem(k,'1');localStorage.removeItem(k);return true;}catch{return false;}
+}
+function save(){
+ if(!state.saved||!state.report)return;
+ try{localStorage.setItem(KEY,JSON.stringify(state.report));}
+ catch{state.saved=false;el('storage').textContent='Browser storage is unavailable. Copy the results before leaving.';}
+}
+function restore(){
+ if(!state.saved)return;
+ try{
+  const raw=localStorage.getItem(KEY);if(!raw)return;
+  const r=JSON.parse(raw);if(r.benchmark!==VERSION||!Array.isArray(r.samples)||r.samples.length>P.length)return;
+  state.report=r;
+  if(r.status==='Running'){
+   r.status='Interrupted';r.error='Page reloaded or closed before the run finished. Cause unknown; the last in-progress phase may be incomplete.';save();
+   status('An interrupted test was recovered. Copy the saved results; nothing will restart automatically.');
+  }else status('Previous results recovered. You can copy them or start a new test.');
+ }catch{state.saved=false;el('storage').textContent='Browser could not restore saved progress.';}
+}
+function stats(r){
+ const valid=r.samples.filter(a=>a.valid);
+ const groups={};
+ for(const group of ['soil','flowers']){
+  const all=P.filter(p=>p.group===group),good=valid.filter(x=>x.group===group);
+  const generateMs=good.reduce((s,x)=>s+x.generateMs,0),audioSeconds=good.reduce((s,x)=>s+x.duration,0);
+  groups[group]={valid:good.length,total:all.length,complete:good.length===all.length,generateMs,audioSeconds,rtf:audioSeconds>0?generateMs/(audioSeconds*1000):null,firstChunkReadyMs:good[0]?.readyMs??null};
+ }
+ const middle=valid.filter(a=>a.group!=='control'),gen=middle.reduce((s,a)=>s+a.generateMs,0),duration=middle.reduce((s,a)=>s+a.duration,0);
+ return {valid:valid.length,total:P.length,groups,chunkGenerateMs:gen,chunkAudioSeconds:duration,chunkRtf:duration>0?gen/(duration*1000):null,allContentChunksValid:middle.length===6};
+}
+function render(){
+ const box=el('result'),r=state.report;box.replaceChildren();box.hidden=!r;el('share').hidden=!r;if(!r)return;
+ const s=stats(r);r.summary=s;
+ box.append(n('h2','FP16 short-phrase results'),n('span',r.status,'badge'));const d=n('dl');
+ pair(d,'Valid samples',s.valid+' / '+P.length);pair(d,'Model loading',sec(r.loadMs));pair(d,'Startup to first audio',sec(r.startupReadyMs));pair(d,'Content chunk synthesis RTF',fmt(s.chunkRtf,2)+'×');pair(d,'Content chunks valid',r.samples.filter(a=>a.group!=='control'&&a.valid).length+' / 6');box.append(d);
+ if(r.pending)box.append(n('p','Last checkpoint: '+r.pending.label+' · '+r.pending.phase,'muted'));
+ if(r.error)box.append(n('p',r.error,'failure'));
+ for(const [label,key] of [['Soil phrase','soil'],['Wildflower phrase','flowers']]){
+  const g=s.groups[key],block=n('div',undefined,'trial');block.append(n('h3',label+' · '+g.valid+'/'+g.total+' valid chunks'));const m=n('dl');pair(m,'First chunk ready',sec(g.firstChunkReadyMs));pair(m,'Total valid synthesis time',sec(g.generateMs));pair(m,'Generated audio',fmt(g.audioSeconds,2)+' s');pair(m,'Real-time factor',fmt(g.rtf,2)+'×');block.append(m);box.append(block);
+ }
+ const det=n('details');det.append(n('summary','Individual trials and audio'));
+ for(const a of r.samples){
+  const item=n('div',undefined,'trial');item.append(n('h3',a.id+' · '+(a.valid?'valid':'failed')),n('p',a.text,'sampletext'));
+  const m=n('dl');pair(m,'Audio ready',sec(a.readyMs));pair(m,'Synthesis',sec(a.generateMs));pair(m,'Audio duration',fmt(a.duration,2)+' s');pair(m,'Real-time factor',fmt(a.rtf,2)+'×');pair(m,'Raw non-finite samples',a.raw?.available?String(a.raw.nonFinite):'Unavailable');pair(m,'Raw peak',fmt(a.raw?.peak,5));pair(m,'GPU submissions',Number.isFinite(a.gpuSubmissions)?String(a.gpuSubmissions):'Unavailable');item.append(m);
+  if(a.error)item.append(n('p',a.error,'failure'));
+  if(state.urls[a.id]){const audio=n('audio');audio.controls=true;audio.preload='none';audio.src=state.urls[a.id];item.append(audio);}
+  det.append(item);
+ }
+ box.append(det);
+}
+function checkpoint(label,phase,id=null){state.report.pending={label,phase,id};save();}
+function stopWorker(){if(state.worker){state.worker.terminate();state.worker=null;}}
+function cancel(message='Stopped by owner.'){
+ if(!state.busy)return;state.cancelled=true;status(message);
+ if(state.report){state.report.status='Stopped';state.report.error=message;save();}
+ if(state.reject)state.reject(new Error(message));stopWorker();
+}
+function request(worker,type,data,timeout,progress){
+ return new Promise((resolve,reject)=>{
+  if(state.cancelled){reject(new Error('Stopped'));return;}
+  const id=++state.sequence;let done=false,timer,phase=type;
+  const finish=(err,value)=>{if(done)return;done=true;clearTimeout(timer);worker.onmessage=null;worker.onerror=null;worker.onmessageerror=null;if(state.reject===abort)state.reject=null;err?reject(err):resolve(value);};
+  const abort=e=>finish(e);state.reject=abort;
+  worker.onmessage=({data:d})=>{
+   if(!d||d.id!==id)return;
+   if(d.type==='progress'){phase=d.message;progress?.(phase);return;}
+   if(d.type==='error')finish(new Error(d.message));else if(d.type===(type==='load'?'loaded':'sample'))finish(null,d);
+  };
+  worker.onerror=e=>{e.preventDefault?.();finish(new Error('Worker error: '+(e.message||phase)));};
+  worker.onmessageerror=()=>finish(new Error('Unreadable worker response'));
+  timer=setTimeout(()=>finish(new Error(type+' timed out during '+phase)),timeout);
+  try{worker.postMessage({id,type,...data});}catch(e){finish(e);}
+ });
+}
+function deadline(p,ms){let t;return Promise.race([p,new Promise((_,j)=>{t=setTimeout(()=>j(new Error('Audio decoding timed out')),ms);})]).finally(()=>clearTimeout(t));}
+async function decode(wav,ctx){
+ if(!(wav instanceof ArrayBuffer)||wav.byteLength<44)throw new Error('Missing WAV buffer');
+ const b=await deadline(ctx.decodeAudioData(wav.slice(0)),15000);let sum=0,count=0,peak=0,nonFinite=0,clipped=0;
+ for(let c=0;c<b.numberOfChannels;c++)for(const x of b.getChannelData(c)){if(!Number.isFinite(x)){nonFinite++;continue;}count++;sum+=x*x;const abs=Math.abs(x);peak=Math.max(peak,abs);if(abs>=.999)clipped++;}
+ const rms=count?Math.sqrt(sum/count):0,duration=b.duration;
+ return {duration,peak,rms,nonFinite,clipPercent:count?100*clipped/count:0,valid:Number.isFinite(duration)&&duration>0&&!!count&&nonFinite===0&&peak>0.0001&&rms>0.00001};
+}
+function clearURLs(){for(const u of Object.values(state.urls))URL.revokeObjectURL(u);state.urls={};}
+async function run(){
+ if(state.busy)return;state.cancelled=false;setBusy(true);clearURLs();el('export').hidden=true;el('copyStatus').textContent='';
+ state.report={benchmark:VERSION,model:'onnx-community/Kokoro-82M-v1.0-ONNX',kokoro:'1.2.1',voice:'af_nova',device:'webgpu',dtype:'fp16',speechSpeed:1,notes:'Fixed chunks; one worker; stops at first invalid output. Startup and audio-ready are complete decoded WAV proxies. Local metadata checkpoint only; no cloud inference.',status:'Running',samples:[],pending:null,error:null};
+ const r=state.report;checkpoint('Model loading','opening worker');render();
+ let ctx;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('Audio decoder unavailable');ctx=new AC();
+  const start=performance.now();const worker=new Worker('./hecate-voice-stability-worker.js?v=1.1.0',{type:'module'});state.worker=worker;
+  const load=await request(worker,'load',{profile:'gpu16'},120000,phase=>{status(phase);checkpoint('Model loading',phase);});
+  r.loadMs=performance.now()-start;r.workerLoad=load.loadMs;r.adapter=load.adapterInfo;r.queueObserver=load.queueObserver;save();
+  for(let i=0;i<P.length;i++){
+   if(state.cancelled)throw new Error('Stopped');
+   const p=P[i],a={...p,trial:i+1,valid:false},t=performance.now();
+   checkpoint('Trial '+(i+1)+' of '+P.length+' · '+p.id,'starting model inference',p.id);
+   status('Trial '+(i+1)+' of '+P.length+' · '+p.id);
+   try{
+    const output=await request(worker,'synthesize',{text:p.text},30000,phase=>checkpoint('Trial '+(i+1)+' · '+p.id,phase,p.id));
+    a.generateMs=output.generateMs;a.workerMs=output.workerMs;a.raw=output.raw;a.gpuSubmissions=output.gpuSubmissions;a.wavReadyMs=performance.now()-t;
+    checkpoint('Trial '+(i+1)+' · '+p.id,'decoding and validating WAV',p.id);
+    const d=await decode(output.wav,ctx);if(state.cancelled)throw new Error('Stopped');
+    Object.assign(a,d);a.readyMs=performance.now()-t;a.rtf=d.duration>0?a.generateMs/(d.duration*1000):null;
+    if(a.raw?.available&&a.raw.nonFinite>0){a.valid=false;a.error='Raw model waveform contains non-finite values';}
+    if(a.raw?.available&&a.raw.length===0){a.valid=false;a.error='Raw model waveform is empty';}
+    if(!a.valid&&!a.error)a.error='Decoded waveform is invalid or silent';
+    if(a.valid)state.urls[a.id]=URL.createObjectURL(new Blob([output.wav],{type:'audio/wav'}));
+   }catch(e){a.error=String(e.message||e);a.valid=false;}
+   r.samples.push(a);if(i===0&&a.valid)r.startupReadyMs=performance.now()-start;
+   if(!a.valid){r.error=a.error;r.status=state.cancelled?'Stopped':'Failed';r.pending=null;render();save();break;}
+   r.pending=null;render();save();
+  }
+  if(r.status==='Running')r.status=r.samples.length===P.length&&r.samples.every(a=>a.valid)?'Completed':'Failed';
+  if(!state.cancelled)status('Test finished. Copy the results; you can listen to valid samples.');
+ }catch(e){r.error=String(e.message||e);r.status=state.cancelled?'Stopped':'Failed';}
+ finally{stopWorker();state.reject=null;setBusy(false);if(r.status!=='Running')r.pending=null;render();save();if(ctx)try{await ctx.close();}catch{}}
+}
+function report(){if(!state.report)return '';return JSON.stringify({...state.report,summary:stats(state.report)},null,2);}
+el('run').onclick=run;el('stop').onclick=()=>cancel();
+el('copy').onclick=async()=>{if(!state.report)return;const value=report(),area=el('export');area.value=value;try{await navigator.clipboard.writeText(value);el('copyStatus').textContent='Copied results.';}catch{area.hidden=false;area.focus();area.select();el('copyStatus').textContent='Select and copy the report below.';}};
+el('clear').onclick=()=>{if(state.busy)return;clearURLs();state.report=null;let cleared=true;try{localStorage.removeItem(KEY);}catch{cleared=false;}el('export').hidden=true;el('copyStatus').textContent='';status(cleared?'Saved result cleared.':'Displayed result cleared; browser refused to clear saved checkpoint.');render();};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.busy)cancel('Stopped because the tab was backgrounded.');});
+window.addEventListener('pagehide',()=>{if(state.busy)cancel('Page closed.');});
+state.saved=checkStorage();el('storage').textContent=state.saved?'Local crash-recovery checkpoints are enabled.':'Browser storage is unavailable; copy before leaving.';restore();render();
+</script></body></html>
