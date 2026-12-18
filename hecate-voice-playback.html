@@ -1,0 +1,153 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Hecate · Continuous voice preview</title><style>
+:root{color-scheme:dark;--bg:#0d211c;--surface:#19382f;--inset:#132d25;--text:#f1f7ee;--muted:#c2d4c7;--accent:#b8d7b0;--border:#36564b;--warn:#ffe0a8}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:28px 20px 40px}header{margin-bottom:24px}h1{font-size:clamp(26px,7vw,34px);line-height:1.15;margin:8px 0 10px}h2{font-size:20px;margin:0 0 10px}h3{font-size:16px;margin:0}p{margin:8px 0 14px}small,.muted{color:var(--muted)}.panel{padding:18px;margin:14px 0;background:var(--surface);border:1px solid var(--border);border-radius:16px}button,select,textarea{font:inherit}button{width:100%;border:1px solid transparent;border-radius:12px;padding:13px 14px;margin:6px 0;background:var(--accent);color:var(--bg);font-weight:700;min-height:48px;cursor:pointer}button.secondary{color:var(--text);background:var(--inset);border-color:var(--border)}button:disabled{opacity:.48;cursor:default}button[hidden],section[hidden]{display:none}a{color:var(--accent)}#status{min-height:3em;white-space:pre-wrap;overflow-wrap:anywhere}details{margin-top:10px;border-top:1px solid var(--border);padding-top:12px}summary{cursor:pointer;font-weight:600}dl{display:grid;grid-template-columns:minmax(0,1fr) auto;margin:10px 0;gap:7px 10px;font-variant-numeric:tabular-nums}dt{color:var(--muted)}dd{margin:0;text-align:right;font-weight:650;overflow-wrap:anywhere}.trial{padding:12px 0;border-bottom:1px solid var(--border)}.trial:last-child{border:0}.failure{color:var(--warn);overflow-wrap:anywhere}audio{width:100%;height:44px;margin:5px 0 2px}select{max-width:100%;width:100%;padding:10px;border-radius:8px;margin-top:5px;background:var(--inset);color:var(--text);border:1px solid var(--border)}textarea{display:block;resize:vertical;background:var(--inset);color:var(--text);width:100%;border:1px solid var(--border);border-radius:8px;padding:10px;min-height:130px;overflow-wrap:anywhere}#export[hidden]{display:none}.badge{display:inline-block;border-radius:99px;padding:3px 10px;font-weight:650;background:var(--inset);color:var(--accent);font-size:13px}.quality{margin-top:14px}.big{font-size:24px;font-weight:750;color:var(--accent)}.sampletext{font-size:14px;color:var(--muted)}@media(min-width:600px){.controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}}
+</style></head><body><main>
+<header><small>Hecate · Isolated preview · 1.3.0</small><h1>Continuous voice preview</h1><p class="muted">Hear Hecate's neural voice generated in short, validated chunks while the next chunk is prepared.</p></header>
+<section class="panel"><h2>Play a sample</h2><label for="demo">Conversation sample</label><select id="demo"><option value="ecology">Ecology explanation</option><option value="everyday">Everyday conversation</option></select><p id="passage" class="sampletext"></p><button id="run">Play continuous preview</button><button id="stop" class="secondary" hidden>Stop playback</button><p id="status" role="status" aria-live="polite">Ready. Turn up your volume and keep this page visible.</p><p class="muted">Starts with the FP16 GPU. A failed GPU chunk switches to the working CPU model once, without playing bad audio or repeating earlier chunks. Closes the GPU worker before loading CPU. No FP32 download, microphone, sign-in or Gemini.</p></section>
+<section id="result" class="panel" hidden></section><section id="share" class="panel" hidden><h2>Share results</h2><label for="quality">How natural was the continuous voice?</label><select id="quality"><option value="">Not rated</option><option value="5">5 · Smooth and natural</option><option value="4">4 · Minor pauses</option><option value="3">3 · Noticeable pauses or pronunciation changes</option><option value="2">2 · Hard to follow</option><option value="1">1 · Unusable</option></select><button id="copy">Copy results</button><p id="copyStatus" role="status"></p><textarea id="export" aria-label="Benchmark report" readonly hidden></textarea><button id="clear" class="secondary">Clear saved results</button><p id="storage" class="muted"></p></section>
+<details class="panel"><summary>How this preview works</summary><p>The input is divided at word boundaries, favoring punctuation, with no more than seven words or 50 Unicode characters per GPU chunk. These are conservative experimental limits, not a guarantee of valid speech. Each waveform is checked before playback. The AudioContext schedules the next valid chunk after the previous one, while the worker prepares future speech. Timing is scheduled playback readiness, not measured speaker latency. Scheduling gaps do not include silence already present inside generated audio or subjective speech prosody.</p><p>Only fixed demo metrics and progress are stored locally so a tab crash can be reported. Reopening does not auto-play or automatically retry. Production Hecate stays unchanged.</p></details>
+<p><a href="./hecate-voice-chunks.html?v=1.2.0">Short speech benchmark</a> · <a href="./assistant.html">Return to Hecate</a></p></main><script>
+'use strict';
+const VERSION='HEC-VOICE-PLAYBACK-1.3.0',KEY='hecate.voice.playback.1.3.0';
+const DEMOS={
+ ecology:'Hello, I’m Hecate. Ready when you are. The soil holds water, supports roots, and provides habitat for countless organisms. Native wildflowers provide food for pollinators throughout the growing season. A diverse planting supports a healthier ecosystem.',
+ everyday:'Good morning. Let’s get organized. We can review your notes, decide what needs attention first, and make a simple plan for the day. I’ll keep the steps clear and practical. Ready when you are.'
+};
+const el=id=>document.getElementById(id),state={busy:false,cancelled:false,worker:null,profile:null,reject:null,sequence:0,report:null,ctx:null,sources:new Set(),saved:true};
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toFixed(d):'—',sec=ms=>Number.isFinite(ms)?fmt(ms/1000)+' s':'—';
+function n(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
+function pair(dl,k,v){dl.append(n('dt',k),n('dd',v));}
+function status(s){el('status').textContent=s;}
+function setBusy(b){state.busy=b;el('run').disabled=b;el('demo').disabled=b;el('stop').hidden=!b;el('copy').disabled=b;el('quality').disabled=b;el('clear').disabled=b;}
+function split(input){
+ const words=input.trim().match(/\S+/gu)||[],out=[];let i=0;
+ const length=s=>Array.from(s).length;
+ while(i<words.length){
+  let j=i;
+  while(j<words.length&&j-i<7&&length(words.slice(i,j+1).join(' '))<=50)j++;
+  if(j===i){out.push({text:words[i],words:1,eligible:false});i++;continue;}
+  if(j<words.length){
+   // Prefer the latest punctuation boundary in the permitted span.
+   let boundary=-1;
+   for(let k=i;k<j;k++)if(/[.!?;:,]["'’”)\]]*$/u.test(words[k])&&(k>i||/[.!?]["'’”)\]]*$/u.test(words[k])))boundary=k+1;
+   if(boundary>i)j=boundary;
+  }
+  out.push({text:words.slice(i,j).join(' '),words:j-i,eligible:true});i=j;
+ }
+ return out;
+}
+function storageCheck(){try{localStorage.setItem(KEY+'.probe','1');localStorage.removeItem(KEY+'.probe');return true;}catch{return false;}}
+function save(){if(!state.saved||!state.report)return;try{localStorage.setItem(KEY,JSON.stringify(state.report));}catch{state.saved=false;el('storage').textContent='Browser storage is unavailable. Copy results before leaving.';}}
+function restore(){if(!state.saved)return;try{const s=localStorage.getItem(KEY);if(!s)return;const r=JSON.parse(s);if(r.benchmark!==VERSION||!Array.isArray(r.attempts)||!Array.isArray(r.chunks))return;state.report=r;if(r.status==='Running'){r.status='Interrupted';r.error='Page reloaded or closed during playback. Cause unknown.';save();status('Recovered an interrupted run; no playback restarted.');}else status('Recovered previous results. You can copy them or play a new sample.');}catch{state.saved=false;}}
+function checkpoint(phase,index=null){state.report.pending={phase,index};save();}
+function stats(r){
+ const chunks=r.chunks||[],played=chunks.filter(c=>c.scheduled),gpu=played.filter(c=>c.profile==='gpu16'),cpu=played.filter(c=>c.profile==='cpu');
+ const duration=played.reduce((a,c)=>a+c.duration,0),generate=played.reduce((a,c)=>a+c.generateMs,0);
+ return {planned:r.totalChunks,scheduled:played.length,ended:played.filter(c=>c.ended).length,gpu:gpu.length,cpu:cpu.length,seconds:duration,generateMs:generate,rtf:duration>0?generate/(1000*duration):null,gapMs:played.reduce((s,c)=>s+(c.scheduledGapMs||0),0),maxGapMs:Math.max(0,...played.map(c=>c.scheduledGapMs||0)),fallback:!!r.fallback};
+}
+function render(){
+ const box=el('result'),r=state.report;box.replaceChildren();box.hidden=!r;el('share').hidden=!r;if(!r)return;
+ const s=stats(r);r.summary=s;box.append(n('h2','Playback results'),n('span',r.status,'badge'));
+ const d=n('dl');pair(d,'Chunks scheduled',s.scheduled+' / '+s.planned);pair(d,'Playback ended',s.ended+' / '+s.planned);pair(d,'GPU / CPU chunks',s.gpu+' / '+s.cpu);pair(d,'Startup to first scheduled audio',sec(r.startupPlaybackMs));pair(d,'First chunk after model loaded',sec(r.firstPlaybackAfterLoadMs));pair(d,'Synthesis real-time factor',fmt(s.rtf)+'×');pair(d,'Audio scheduled',fmt(s.seconds)+' s');pair(d,'Total scheduling gaps',sec(s.gapMs));pair(d,'Longest scheduling gap',sec(s.maxGapMs));pair(d,'CPU fallback',r.fallback?'Activated':'Not needed');box.append(d);
+ if(r.fallback)box.append(n('p',r.fallback.reason,'failure'));
+ if(r.pending)box.append(n('p','Last checkpoint: '+r.pending.phase+(r.pending.index===null?'':' · chunk '+r.pending.index),'muted'));
+ if(r.error)box.append(n('p',r.error,'failure'));
+ const det=n('details');det.append(n('summary','Chunk details'));
+ for(const a of r.attempts){
+  const item=n('div',undefined,'trial');item.append(n('h3','Chunk '+a.index+' · '+(a.profile==='gpu16'?'GPU FP16':'CPU q8')+' · '+(a.valid?'Valid':'Failed')),n('p',a.text,'sampletext'));
+  const m=n('dl');pair(m,'Synthesis',sec(a.generateMs));pair(m,'Audio ready',sec(a.readyMs));pair(m,'Audio duration',fmt(a.duration)+' s');pair(m,'Raw non-finite samples',a.raw?.available?String(a.raw.nonFinite):'—');pair(m,'GPU submissions',Number.isFinite(a.gpuSubmissions)?String(a.gpuSubmissions):'—');item.append(m);if(a.error)item.append(n('p',a.error,'failure'));det.append(item);
+ }box.append(det);
+ el('quality').value=r.quality||'';
+}
+function stopWorker(){if(state.worker){state.worker.terminate();state.worker=null;}state.profile=null;}
+function stopSources(){if(state.report)for(const c of state.report.chunks||[])if(!c.ended)c.interrupted=true;for(const s of state.sources){try{s.stop();}catch{}try{s.disconnect();}catch{}}state.sources.clear();}
+function cancel(message='Stopped by owner.'){
+ if(!state.busy)return;state.cancelled=true;status(message);if(state.report){state.report.status='Stopped';state.report.error=message;save();}if(state.reject)state.reject(new Error(message));stopWorker();stopSources();
+}
+function request(w,type,data,timeout,onProgress){
+ return new Promise((resolve,reject)=>{
+  if(state.cancelled){reject(new Error('Stopped'));return;}const id=++state.sequence;let done=false,timer,phase=type;
+  const finish=(err,v)=>{if(done)return;done=true;clearTimeout(timer);w.onmessage=null;w.onerror=null;w.onmessageerror=null;if(state.reject===abort)state.reject=null;err?reject(err):resolve(v);};
+  const abort=e=>finish(e);state.reject=abort;
+  w.onmessage=({data:d})=>{if(!d||d.id!==id)return;if(d.type==='progress'){phase=d.message;onProgress?.(phase);return;}if(d.type==='error')finish(new Error(d.message));else if(d.type===(type==='load'?'loaded':'sample'))finish(null,d);};
+  w.onerror=e=>{e.preventDefault?.();finish(new Error('Worker error: '+(e.message||phase)));};w.onmessageerror=()=>finish(new Error('Unreadable worker response'));timer=setTimeout(()=>finish(new Error(type+' timed out during '+phase)),timeout);
+  try{w.postMessage({id,type,...data});}catch(e){finish(e);}
+ });
+}
+function deadline(p,ms,label){let t;return Promise.race([p,new Promise((_,j)=>{t=setTimeout(()=>j(new Error(label+' timed out')),ms);})]).finally(()=>clearTimeout(t));}
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+async function load(profile){
+ if(state.cancelled)throw new Error('Stopped');
+ if(state.worker)throw new Error('Cannot load two voice models concurrently');
+ const r=state.report,w=new Worker('./hecate-voice-stability-worker.js?v=1.1.0',{type:'module'});state.worker=w;state.profile=profile;const start=performance.now();
+ checkpoint('Loading '+profile);status(profile==='gpu16'?'Loading GPU voice…':'Loading CPU fallback voice…');
+ const x=await request(w,'load',{profile},120000,p=>{checkpoint(profile+': '+p);status(profile+': '+p);});
+ r.loads.push({profile,wallMs:performance.now()-start,workerMs:x.loadMs,adapter:x.adapterInfo,queueObserver:x.queueObserver});save();return performance.now();
+}
+async function useCPU(reason,index){
+ if(state.cancelled)throw new Error('Stopped');
+ const r=state.report;if(r.fallback)throw new Error('CPU fallback already activated');
+ r.fallback={reason,index};checkpoint('Releasing GPU before CPU fallback',index);status('GPU fallback: releasing GPU worker…');stopWorker();await delay(1800);if(state.cancelled)throw new Error('Stopped');return load('cpu');
+}
+async function decode(wav,ctx){
+ if(!(wav instanceof ArrayBuffer)||wav.byteLength<44)throw new Error('Invalid WAV buffer');
+ const b=await deadline(ctx.decodeAudioData(wav.slice(0)),15000,'WAV decoding');let sum=0,count=0,peak=0,nonFinite=0,clipped=0;
+ for(let c=0;c<b.numberOfChannels;c++)for(const x of b.getChannelData(c)){if(!Number.isFinite(x)){nonFinite++;continue;}count++;sum+=x*x;const abs=Math.abs(x);peak=Math.max(peak,abs);if(abs>=.999)clipped++;}
+ const rms=count?Math.sqrt(sum/count):0;
+ return {buffer:b,duration:b.duration,peak,rms,nonFinite,clipPercent:count?100*clipped/count:0,valid:Number.isFinite(b.duration)&&b.duration>0&&!!count&&nonFinite===0&&peak>.0001&&rms>.00001};
+}
+async function generate(p,index){
+ const r=state.report,a={index,text:p.text,words:p.words,characters:Array.from(p.text).length,profile:state.profile,valid:false};
+ r.attempts.push(a);checkpoint('Generating chunk',index);status('Preparing chunk '+index+' of '+r.totalChunks+'…');
+ const start=performance.now();
+ try{
+  const output=await request(state.worker,'synthesize',{text:p.text},40000,phase=>checkpoint(phase,index));
+  a.generateMs=output.generateMs;a.raw=output.raw;a.gpuSubmissions=output.gpuSubmissions;a.wavReadyMs=performance.now()-start;
+  checkpoint('Decoding and validating WAV',index);
+  const {buffer,...d}=await decode(output.wav,state.ctx);if(state.cancelled)throw new Error('Stopped');Object.assign(a,d);a.readyMs=performance.now()-start;
+  if(a.raw?.available&&(a.raw.nonFinite>0||a.raw.length===0)){a.valid=false;a.error='Invalid raw waveform';}
+  if(!a.valid){a.error=a.error||'Invalid or silent decoded waveform';throw new Error(a.error);}
+  save();return {a,buffer};
+ }catch(e){a.valid=false;a.error=String(e.message||e);save();render();throw new Error(a.error);}
+}
+function schedule(a,buffer,runStart,loadReady){
+ const r=state.report,ctx=state.ctx;if(ctx.state!=='running')throw new Error('Audio playback context suspended');
+ const now=ctx.currentTime,at=Math.max(now+.035,r.nextAudioEnd??0),prev=r.nextAudioEnd;
+ const gap=prev===undefined?0:Math.max(0,(at-prev)*1000);
+ const c={index:a.index,profile:a.profile,duration:a.duration,generateMs:a.generateMs,readyMs:a.readyMs,scheduledGapMs:gap,scheduled:true,ended:false};
+ const src=ctx.createBufferSource();src.buffer=buffer;src.connect(ctx.destination);
+ let endedResolve;const ended=new Promise(res=>{endedResolve=res;});src.onended=()=>{state.sources.delete(src);try{src.disconnect();}catch{}try{src.buffer=null;}catch{}src.onended=null;c.ended=!state.cancelled&&!c.interrupted;save();endedResolve();};
+ state.sources.add(src);try{src.start(at);}catch(e){state.sources.delete(src);src.disconnect();throw e;}
+ r.chunks.push(c);r.nextAudioEnd=at+buffer.duration;
+ if(r.startupPlaybackMs===undefined){const scheduledMs=performance.now()+(at-now)*1000;r.startupPlaybackMs=scheduledMs-runStart;r.firstPlaybackAfterLoadMs=scheduledMs-loadReady;}
+ checkpoint('Scheduled for playback',a.index);render();return ended;
+}
+async function run(){
+ if(state.busy)return;state.cancelled=false;setBusy(true);el('export').hidden=true;el('copyStatus').textContent='';
+ const demo=el('demo').value,parts=split(DEMOS[demo]);const r={benchmark:VERSION,model:'onnx-community/Kokoro-82M-v1.0-ONNX',kokoro:'1.2.1',voice:'af_nova',speechSpeed:1,demo,status:'Running',quality:'',totalChunks:parts.length,loads:[],attempts:[],chunks:[],fallback:null,error:null,pending:null,notes:'Fixed demo speech; GPU chunks max 7 words and 50 characters; audio timing is scheduled, not acoustic. Ended event indicates schedule completion, not subjective quality.'};state.report=r;checkpoint('Unlocking audio');render();const start=performance.now();let lastEnded=null,loadReady;
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error('WebAudio unavailable');state.ctx=new AC();await deadline(state.ctx.resume(),7000,'Audio unlock');if(state.ctx.state!=='running')throw new Error('Unable to unlock audio playback; reopen and tap Play again.');
+  try{loadReady=await load('gpu16');}catch(e){if(state.cancelled)throw e;loadReady=await useCPU('GPU initialization failed: '+String(e.message||e),0);}
+  for(let i=0;i<parts.length;i++){
+   const p=parts[i],index=i+1;if(state.cancelled)throw new Error('Stopped');
+   // Bound queued audio to avoid accumulating an entire long response in memory.
+   while(r.nextAudioEnd!==undefined&&r.nextAudioEnd-state.ctx.currentTime>6){if(state.cancelled||state.ctx.state!=='running')throw new Error('Playback interrupted');await delay(150);}
+   if(state.profile==='gpu16'&&!p.eligible)loadReady=await useCPU('Input contains a word longer than the experimental GPU limit.',index);
+   let result;try{result=await generate(p,index);}catch(e){if(state.cancelled||state.profile!=='gpu16')throw e;loadReady=await useCPU('GPU chunk '+index+' failed validation or inference: '+String(e.message||e),index);result=await generate(p,index);}
+   if(state.cancelled)throw new Error('Stopped');lastEnded=schedule(result.a,result.buffer,start,loadReady);
+  }
+  status('Finishing scheduled speech…');checkpoint('Waiting for playback to finish');
+  if(lastEnded)await deadline(lastEnded,Math.max(5000,(r.nextAudioEnd-state.ctx.currentTime)*1000+5000),'Playback completion');
+  if(state.cancelled)throw new Error('Stopped');
+  if(r.chunks.some(c=>!c.ended))throw new Error('One or more scheduled audio chunks did not end');
+  r.status='Completed';r.pending=null;status('Playback finished. Rate how natural it sounded, then copy results.');
+ }catch(e){r.status=state.cancelled?'Stopped':'Failed';r.error=String(e.message||e);stopSources();if(!state.cancelled)status('Preview stopped: '+r.error);}
+ finally{stopWorker();state.reject=null;r.pending=null;const ctx=state.ctx;state.ctx=null;if(ctx)try{await deadline(ctx.close(),2000,'Audio context close');}catch{}delete r.nextAudioEnd;setBusy(false);render();save();}
+}
+el('demo').onchange=()=>{el('passage').textContent=DEMOS[el('demo').value];};
+el('demo').value='ecology';el('passage').textContent=DEMOS.ecology;
+el('run').onclick=run;el('stop').onclick=()=>cancel();el('quality').onchange=()=>{if(state.report){state.report.quality=el('quality').value;save();}};
+el('copy').onclick=async()=>{if(!state.report)return;const value=JSON.stringify({...state.report,summary:stats(state.report)},null,2);el('export').value=value;try{await navigator.clipboard.writeText(value);el('copyStatus').textContent='Copied results.';}catch{el('export').hidden=false;el('export').focus();el('export').select();el('copyStatus').textContent='Select and copy the report below.';}};
+el('clear').onclick=()=>{if(state.busy)return;state.report=null;let cleared=true;try{localStorage.removeItem(KEY);}catch{cleared=false;}el('copyStatus').textContent=cleared?'Saved results cleared.':'Browser refused to remove the saved checkpoint.';el('export').hidden=true;render();status(cleared?'Saved results cleared.':'Displayed results cleared; browser storage could not be cleared.');};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.busy)cancel('Stopped because the tab was backgrounded.');});window.addEventListener('pagehide',()=>{if(state.busy)cancel('Page closed.');});
+state.saved=storageCheck();el('storage').textContent=state.saved?'Fixed-phrase metadata checkpoints enabled on this device.':'Local checkpoint storage unavailable.';restore();render();
+</script></body></html>
