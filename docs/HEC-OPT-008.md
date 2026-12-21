@@ -24,3 +24,7 @@ Ten superseded voice/hardware experiment HTML routes retired from main; original
 ## Historical assistant chain
 
 Retained V0130 as the linked recovery application. Its previous-version footer now links to the complete archive. Retired 15 earlier assistant HTML routes after checking their exact blob hashes against the archive. Stable and current preview unchanged. External bookmarks and live deployment remain unverified.
+
+## Redundant preview retirement
+
+Retired four superseded previews without distinct manifest launch addresses: hecate-rc1-preview.html, hecate-rc1-speed-preview.html, hecate-luna-calculator-v004.html, hecate-science-preview-001.html. Original blobs verified against archive. Retained ID001, Luna conversation and calculator launch pages pending owner installed-app migration; retained pacing for voice-standard reference. Current scientific preview uses calculator manifest whose start_url is the older calculator page; correction requires isolated mobile validation. No active assistant or manifest changed. External links and live Pages remain unverified.
