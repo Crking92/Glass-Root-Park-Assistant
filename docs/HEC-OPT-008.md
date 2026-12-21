@@ -20,3 +20,7 @@ Ten superseded voice/hardware experiment HTML routes retired from main; original
 - `hecate-voice-playback.html`
 - `hecate-voice-stability.html`
 - `nova-hardware-check.html`
+
+## Historical assistant chain
+
+Retained V0130 as the linked recovery application. Its previous-version footer now links to the complete archive. Retired 15 earlier assistant HTML routes after checking their exact blob hashes against the archive. Stable and current preview unchanged. External bookmarks and live deployment remain unverified.
