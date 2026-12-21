@@ -36,3 +36,7 @@ Five legacy installed-app launch HTML files replaced by static migration pages w
 ## Cloud research navigation
 
 Archived benchmark runner 001 after exact archive blob verification. Runner 002 and refinement laboratory retained unchanged as separate protocols, grouped in a nested Cloud research workspace on the homepage. No execution code, fixtures, request budgets or report formats changed. No model requests made. Live deployment and external links unverified.
+
+## Preview installation identity
+
+Current scientific preview now links to hecate-preview.webmanifest, with distinct id and permanent start_url ./preview.html. Only the manifest link changed in the experimental assistant; reverse substitution exactly restores original source. Production and legacy manifests untouched. Mobile installation and live deployment require owner validation. No model requests.
