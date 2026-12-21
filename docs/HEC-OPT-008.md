@@ -40,3 +40,7 @@ Archived benchmark runner 001 after exact archive blob verification. Runner 002 
 ## Preview installation identity
 
 Current scientific preview now links to hecate-preview.webmanifest, with distinct id and permanent start_url ./preview.html. Only the manifest link changed in the experimental assistant; reverse substitution exactly restores original source. Production and legacy manifests untouched. Mobile installation and live deployment require owner validation. No model requests.
+
+## Stable identity correction
+
+Owner reported stable identifies as Nova; preview identifies as Hecate. Owner authorized targeted correction. Updated visible standalone name references, greeting heading and both identity prompts. Retained Kokoro af_nova worker, internal identifiers, storage and authentication. Stable voice is not yet Luna; audio validation deferred by owner. Original stable source preserved at commit 1a04a012bb42565a0ebc75fe6212b2e0fa955f4e. Live identity and audio not tested.
