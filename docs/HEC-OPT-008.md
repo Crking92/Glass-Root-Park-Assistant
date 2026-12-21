@@ -32,3 +32,7 @@ Retired four superseded previews without distinct manifest launch addresses: hec
 ## Legacy installed-app migration
 
 Five legacy installed-app launch HTML files replaced by static migration pages with original manifest links, explicit homepage/preview links, and immutable archived source links. No automatic redirects, scripts, storage access, API calls or manifest changes. Original application blobs verified in archive. Existing installed-app behavior and preview manifest correction remain pending mobile validation. Scientific preview and production unchanged.
+
+## Cloud research navigation
+
+Archived benchmark runner 001 after exact archive blob verification. Runner 002 and refinement laboratory retained unchanged as separate protocols, grouped in a nested Cloud research workspace on the homepage. No execution code, fixtures, request budgets or report formats changed. No model requests made. Live deployment and external links unverified.
