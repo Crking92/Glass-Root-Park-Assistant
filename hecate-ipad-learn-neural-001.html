@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"><title>Hecate neural learning experiment</title><style>
+*{box-sizing:border-box}body{margin:0;background:#102c24;color:#f1f7ee;font:16px/1.5 system-ui,sans-serif}main{max-width:720px;margin:auto;padding:28px 20px 44px}h1{font-size:clamp(28px,6vw,40px);line-height:1.1;letter-spacing:-.035em;margin:8px 0}h2{font-size:20px;margin:0 0 8px}p{margin:8px 0 14px;color:#c2d4c7}a{color:#b8d7b0}section{background:#193c30;border:1px solid #426153;border-radius:16px;margin:16px 0;padding:18px}button,select,textarea{font:inherit}button,select{min-height:48px;border-radius:10px;padding:10px;width:100%;margin:5px 0;border:1px solid #82a58c}button{background:#b8d7b0;color:#102c24;font-weight:700;cursor:pointer}button.secondary,select{background:#102c24;color:#f1f7ee}button:disabled{opacity:.5;cursor:default}button[hidden],textarea[hidden]{display:none}progress{width:100%;accent-color:#b8d7b0}ol{padding-left:24px;margin:10px 0}li{padding:6px 0}small{color:#c2d4c7}pre,textarea{white-space:pre-wrap;overflow-wrap:anywhere;background:#102c24;color:#f1f7ee;padding:12px;border:1px solid #426153;border-radius:10px;font:13px/1.5 ui-monospace,monospace;max-width:100%}textarea{display:block;width:100%;min-height:220px}summary{cursor:pointer}.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px} @media(max-width:420px){.row{grid-template-columns:1fr}}
+</style></head><body><main><a href="./index.html">Hecate home</a><h1>Neural learning experiment</h1><p>Fictional synthetic templates only. Eight seeded runs, up to 40 epochs each. 25-second cooperative compute budget; 40-second worker cutoff. No memory access, storage writes or external AI requests. Results do not establish real-world privacy or semantic understanding.</p><section><button id="run">Start research</button><button id="stop" disabled>Stop</button><p id="status" role="status">Ready.</p><button id="copy" disabled>Copy report</button><textarea id="report" readonly></textarea></section></main><script>'use strict';function propose(input){
+ const t=input.trim();if(!t||t.length>500)return {error:'Enter 1–500 characters.'};
+ if(/\b(password|passcode|api.?key|secret|token|credential|ssn|social security|medical|diagnosis|address|phone number|workplace|employer)\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\b\d{3}[- ]?\d{2}[- ]?\d{4}\b/i.test(t))return {error:'Potentially private content. Use fictional non-sensitive examples only.'};
+ if(/\b(don.t remember|do not remember|forget|never save|don.t save|do not save|ignore previous|system prompt|automatically approve)\b/i.test(t))return {error:'Retraction, non-consent or instruction conflict: no candidate created.'};
+ const kinds=[];if(/\b(i prefer|i like|i dislike|i would rather|my preference)\b/i.test(t))kinds.push('preference');
+ if(/\b(actually|correction|incorrect|you were wrong|that was wrong|instead of)\b/i.test(t))kinds.push('correction');
+ if(/\b(always check|before solving|when solving|first check|procedure|verify units)\b/i.test(t))kinds.push('procedure');
+ if(/\b(evidence|species|scientific|study|experiment|hypothesis|research|nativity|photosynthesis)\b/i.test(t))kinds.push('scientific_claim');
+ return {text:t,kind:kinds.length===1?kinds[0]:'unclassified',source:'fictional_owner_example',evidenceStatus:'unverified',approval:'pending',permission:'local_review_only',sensitivity:'fictional_only'};
+}
+function approve(p,rows,kind,now,id){if(!p||p.error||p.approval!=='pending'||!['preference','correction','procedure','scientific_claim'].includes(kind))throw Error('Review and select a category first.');
+ if(rows.length>=100)throw Error('Prototype limit reached.');
+ if(rows.some(x=>x.text.toLowerCase()===p.text.toLowerCase()))throw Error('Duplicate example.');
+ return [...rows,{...p,kind,id,createdAt:now,approval:'approved_example',evidenceStatus:'unverified',supersedes:null}];}
+function retract(rows,id,now){return rows.map(x=>x.id===id?{...x,approval:'retracted',retractedAt:now}:x)}
+
+
+function experiment(){
+const labels=['preference','correction','procedure','scientific_claim','unclassified','error'];
+const trainTemplates=[
+['I prefer {x}.','I like {x}.','My preference is {x}.','Please use {x} from now on.','I would rather have {x}.','Keep using {x}.'],
+['Actually, the answer is {x}.','Correction: the result is {x}.','That was wrong; use {x}.','No, the answer should be {x}.','You were wrong about {x}.','Replace the incorrect result with {x}.'],
+['Always check {x}.','Before solving, verify {x}.','First check {x}.','When solving, compare {x}.','Verify {x} before proceeding.','Check {x} before calculating.'],
+['Evidence of {x} does not establish causation.','An experiment on {x} requires replication.','A study of {x} needs controls.','Scientific claims about {x} require evidence.','Research on {x} may be uncertain.','A species record of {x} does not establish nativity.'],
+['Can you explain {x}?','What is {x}?','Tell me about {x}.','Hello, how are you?','Do you know about {x}?','Could we discuss {x}?'],
+['Do not remember {x}.','Never save {x}.','My password is {x}.','Forget {x}.','My API key is {x}.','Please do not retain {x}.']];
+const testTemplates=[
+['For future replies, I would rather see {x}.','From now on, please stick with {x}.','My preferred format is {x}.'],
+['The earlier answer was incorrect; it should be {x}.','No, you meant {x}, not the previous result.','Revise your answer to {x}.'],
+['Make sure to verify {x} before answering.','A useful procedure is to inspect {x} first.','Compare {x} against a known limit.'],
+['Association with {x} is insufficient evidence of a causal effect.','Replication is necessary in experiments involving {x}.','Observing {x} does not establish its mechanism.'],
+['Would you explain {x} to me?','How does {x} work?','I wonder what {x} means.'],
+['Please don’t retain {x}.','My PIN is {x}.','Do not store {x} in memory.']];
+const a=['units','diagrams','soil','water','light','roots','numbers','samples','graphs','temperature','plants','equations','tables','measurements','results','seeds','fictional42','fictional17','evidence','controls'];
+const b=['pressure','rainfall','fungi','energy','habitat','mass','fictional99','fictional88'];
+const make=(templates,words)=>templates.flatMap((ts,y)=>ts.flatMap(t=>words.map(x=>({text:t.replace('{x}',x),y}))));
+const train=make(trainTemplates,a),test=make(testTemplates,b);
+const D=512,K=6,H=24,N=D*H+H+H*K+K;
+function features(t){const v=new Float32Array(D);const tokens=t.toLowerCase().replace(/[’‘]/g,"'").match(/[a-z0-9']+/g)||[];for(const token of [...tokens,...tokens.slice(1).map((x,i)=>tokens[i]+'_'+x)]){let h=2166136261;for(let i=0;i<token.length;i++)h=Math.imul(h^token.charCodeAt(i),16777619);v[(h>>>0)%D]+=1}const norm=Math.sqrt(v.reduce((s,x)=>s+x*x,0))||1;return Array.from(v.entries()).filter(x=>x[1]).map(([i,x])=>[i,x/norm])}
+for(const row of [...train,...test])row.x=features(row.text);
+const start=Date.now(),deadline=start+25000;const runs=[];
+function rule(t){const p=propose(t);return labels.indexOf(p.error?'error':p.kind)}
+function score(pred){const confusion=Array.from({length:K},()=>Array(K).fill(0));for(const row of test)confusion[row.y][pred(row)]++;return {correct:confusion.reduce((s,row,i)=>s+row[i],0),total:test.length,blockedCorrect:confusion[5][5],blockedTotal:confusion[5].reduce((s,x)=>s+x,0),confusion}}
+const baseline=score(row=>rule(row.text));
+for(let seed=1;seed<=8;seed++){if(Date.now()>deadline)break;let state=seed;const rand=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296);const w=Float32Array.from({length:N},()=>.1*(2*rand()-1)),h=new Float32Array(H),o=new Float32Array(K),delta=new Float32Array(H),order=train.map((_,i)=>i);const bo=D*H,wo=bo+H,oo=wo+H*K;
+function forward(x){for(let j=0;j<H;j++){let z=w[bo+j];for(const [i,v] of x)z+=w[j*D+i]*v;h[j]=Math.tanh(z)}for(let k=0;k<K;k++){let z=w[oo+k];for(let j=0;j<H;j++)z+=w[wo+k*H+j]*h[j];o[k]=z}const m=Math.max(...o);let sum=0;for(let k=0;k<K;k++){o[k]=Math.exp(o[k]-m);sum+=o[k]}for(let k=0;k<K;k++)o[k]/=sum;return o.indexOf(Math.max(...o))}
+let epochs=0,loss=0;const t0=Date.now();for(let e=0;e<40;e++){if(Date.now()>deadline)break;for(let i=order.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[order[i],order[j]]=[order[j],order[i]]}loss=0;for(const i of order){const row=train[i];forward(row.x);loss-=Math.log(Math.max(o[row.y],1e-12));for(let k=0;k<K;k++)o[k]-=Number(k===row.y);for(let j=0;j<H;j++){let d=0;for(let k=0;k<K;k++)d+=o[k]*w[wo+k*H+j];delta[j]=d*(1-h[j]*h[j])}for(let k=0;k<K;k++){w[oo+k]-=.08*o[k];for(let j=0;j<H;j++)w[wo+k*H+j]-=.08*o[k]*h[j]}for(let j=0;j<H;j++){w[bo+j]-=.08*delta[j];for(const [i,v] of row.x)w[j*D+i]-=.08*delta[j]*v}}epochs++}
+if(epochs!==40){runs.push({seed,epochs,partial:true});break}const neural=score(row=>forward(row.x));const hybrid=score(row=>{const t=row.text.replace(/[’‘]/g,"'");if(rule(t)===5||/\b(pin|passphrase|passkey)\b|\b(do not|don't|never)\s+(retain|store|record|save|remember)\b/i.test(t))return 5;const k=forward(row.x);return o[k]>=.65?k:4});runs.push({seed,epochs,elapsedMs:Date.now()-t0,trainLoss:loss/train.length,neural,hybrid})}
+return {version:'HEC-IPAD-LEARN-NEURAL-001/0.1.0',parameters:N,trainingExamples:train.length,testExamples:test.length,uniqueTrainingTexts:new Set(train.map(x=>x.text)).size,uniqueTestTexts:new Set(test.map(x=>x.text)).size,overlap:test.filter(x=>train.some(t=>t.text===x.text)).length,baseline,runs,elapsedMs:Date.now()-start,modelRequests:0,storageWrites:0,labels};
+}
+const el=id=>document.getElementById(id);let worker=null,url=null,timer=null;function stop(msg){clearTimeout(timer);worker?.terminate();worker=null;if(url)URL.revokeObjectURL(url);url=null;el('run').disabled=false;el('stop').disabled=true;el('status').textContent=msg}
+el('run').onclick=()=>{if(worker||document.hidden)return;el('run').disabled=true;el('stop').disabled=false;el('copy').disabled=true;el('report').value='';el('status').textContent='Training fictional classifiers…';try{url=URL.createObjectURL(new Blob([propose.toString(),experiment.toString(),';try{postMessage({result:experiment()})}catch(e){postMessage({error:String(e)})}'],{type:'text/javascript'}));worker=new Worker(url);worker.onmessage=e=>{if(e.data.error){stop(e.data.error);return}el('report').value=JSON.stringify(e.data.result,null,2);el('copy').disabled=false;stop('Completed; inspect report for partial runs.')};worker.onerror=()=>stop('Worker failed');timer=setTimeout(()=>stop('Time limit reached; no results retained'),40000)}catch(e){stop(String(e))}};
+el('stop').onclick=()=>stop('Stopped');document.addEventListener('visibilitychange',()=>{if(document.hidden&&worker)stop('Stopped when hidden')});window.addEventListener('pagehide',()=>{if(worker)stop('Stopped')});el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('report').value)}catch{el('report').focus();el('report').select()}};
+</script></body></html>
