@@ -28,3 +28,7 @@ Retained V0130 as the linked recovery application. Its previous-version footer n
 ## Redundant preview retirement
 
 Retired four superseded previews without distinct manifest launch addresses: hecate-rc1-preview.html, hecate-rc1-speed-preview.html, hecate-luna-calculator-v004.html, hecate-science-preview-001.html. Original blobs verified against archive. Retained ID001, Luna conversation and calculator launch pages pending owner installed-app migration; retained pacing for voice-standard reference. Current scientific preview uses calculator manifest whose start_url is the older calculator page; correction requires isolated mobile validation. No active assistant or manifest changed. External links and live Pages remain unverified.
+
+## Legacy installed-app migration
+
+Five legacy installed-app launch HTML files replaced by static migration pages with original manifest links, explicit homepage/preview links, and immutable archived source links. No automatic redirects, scripts, storage access, API calls or manifest changes. Original application blobs verified in archive. Existing installed-app behavior and preview manifest correction remain pending mobile validation. Scientific preview and production unchanged.
