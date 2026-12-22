@@ -4,725 +4,725 @@
   "author": "Cloud Intelligence",
   "train": [
     {
-      "text": "For future reports I prefer a diagram.",
+      "text": "Use metric units by default.",
       "context": "",
       "label": "preference"
     },
     {
-      "text": "My usual choice is a diagram.",
-      "context": "We were choosing a default format.",
-      "label": "preference"
-    },
-    {
-      "text": "Keep the diagram format for later.",
+      "text": "For quick checks, just give the number.",
       "context": "",
       "label": "preference"
     },
     {
-      "text": "For future reports I prefer a table.",
-      "context": "What format should future reports use?",
+      "text": "Only for tutorials, include the derivation.",
+      "context": "We agreed on short arithmetic answers.",
       "label": "preference"
     },
     {
-      "text": "My usual choice is a table.",
-      "context": "",
+      "text": "The older layout suits me better.",
+      "context": "Two report layouts were shown.",
       "label": "preference"
     },
     {
-      "text": "Keep the table format for later.",
-      "context": "Earlier we discussed report formatting.",
-      "label": "preference"
-    },
-    {
-      "text": "For future reports I prefer a short explanation.",
+      "text": "Keep the interface plain.",
       "context": "",
       "label": "preference"
     },
     {
-      "text": "My usual choice is a short explanation.",
-      "context": "We were choosing a default format.",
-      "label": "preference"
-    },
-    {
-      "text": "Keep the short explanation format for later.",
+      "text": "I'd rather work without sound.",
       "context": "",
       "label": "preference"
     },
     {
-      "text": "For future reports I prefer a worked example.",
-      "context": "What format should future reports use?",
-      "label": "preference"
-    },
-    {
-      "text": "My usual choice is a worked example.",
+      "text": "For future maps, show boundaries first.",
       "context": "",
       "label": "preference"
     },
     {
-      "text": "Keep the worked example format for later.",
-      "context": "Earlier we discussed report formatting.",
+      "text": "On weekends I prefer longer lessons.",
+      "context": "",
       "label": "preference"
     },
     {
-      "text": "The temperature you reported was mistaken.",
+      "text": "No animations for me, thanks.",
+      "context": "",
+      "label": "preference"
+    },
+    {
+      "text": "Stick to local tools whenever possible.",
+      "context": "",
+      "label": "preference"
+    },
+    {
+      "text": "For field notes, bullets work best.",
+      "context": "",
+      "label": "preference"
+    },
+    {
+      "text": "Same format next time please.",
+      "context": "A compact table was just approved.",
+      "label": "preference"
+    },
+    {
+      "text": "That was Tuesday, not Thursday.",
       "context": "",
       "label": "correction"
     },
     {
-      "text": "Actually revise the temperature entry.",
-      "context": "We are checking the previous report.",
-      "label": "correction"
-    },
-    {
-      "text": "No, the previous temperature figure needs correction.",
+      "text": "The sensor was indoors, actually.",
       "context": "",
       "label": "correction"
     },
     {
-      "text": "The distance you reported was mistaken.",
-      "context": "The assistant reported an incorrect measurement.",
+      "text": "Swap those two headings.",
+      "context": "The assistant reversed the headings.",
       "label": "correction"
     },
     {
-      "text": "Actually revise the distance entry.",
-      "context": "",
+      "text": "Nope, I meant the second sample.",
+      "context": "The assistant selected sample one.",
       "label": "correction"
     },
     {
-      "text": "No, the previous distance figure needs correction.",
-      "context": "The earlier figure was transcribed incorrectly.",
-      "label": "correction"
-    },
-    {
-      "text": "The sample count you reported was mistaken.",
+      "text": "The total should be nineteen.",
       "context": "",
       "label": "correction"
     },
     {
-      "text": "Actually revise the sample count entry.",
-      "context": "We are checking the previous report.",
-      "label": "correction"
-    },
-    {
-      "text": "No, the previous sample count figure needs correction.",
+      "text": "I gave you centimeters, not meters.",
       "context": "",
       "label": "correction"
     },
     {
-      "text": "The duration you reported was mistaken.",
-      "context": "The assistant reported an incorrect measurement.",
-      "label": "correction"
-    },
-    {
-      "text": "Actually revise the duration entry.",
+      "text": "That earlier assumption was backwards.",
       "context": "",
       "label": "correction"
     },
     {
-      "text": "No, the previous duration figure needs correction.",
-      "context": "The earlier figure was transcribed incorrectly.",
+      "text": "The green line represents rainfall.",
+      "context": "The assistant called it temperature.",
       "label": "correction"
     },
     {
-      "text": "Before starting, inspect the units.",
+      "text": "Use the revised date instead.",
+      "context": "The old date was copied into the report.",
+      "label": "correction"
+    },
+    {
+      "text": "The file is a draft, not the release.",
+      "context": "",
+      "label": "correction"
+    },
+    {
+      "text": "I said north of the river.",
+      "context": "",
+      "label": "correction"
+    },
+    {
+      "text": "You mixed up the two fictional plots.",
+      "context": "",
+      "label": "correction"
+    },
+    {
+      "text": "Check the checksum before importing.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Make checking the units your first step.",
-      "context": "The next run needs a checklist.",
-      "label": "procedure"
-    },
-    {
-      "text": "Verify the units before reporting results.",
+      "text": "First make a recoverable copy.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Before starting, inspect the backup.",
-      "context": "We are defining a repeatable workflow.",
-      "label": "procedure"
-    },
-    {
-      "text": "Make checking the backup your first step.",
+      "text": "Compare against an untreated plot.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Verify the backup before reporting results.",
-      "context": "We are agreeing on a standard procedure.",
-      "label": "procedure"
-    },
-    {
-      "text": "Before starting, inspect the source.",
+      "text": "When a run fails, preserve its log.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Make checking the source your first step.",
-      "context": "The next run needs a checklist.",
-      "label": "procedure"
-    },
-    {
-      "text": "Verify the source before reporting results.",
+      "text": "Pause the worker before switching models.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Before starting, inspect the assumptions.",
-      "context": "We are defining a repeatable workflow.",
-      "label": "procedure"
-    },
-    {
-      "text": "Make checking the assumptions your first step.",
+      "text": "Record the units alongside each value.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Verify the assumptions before reporting results.",
-      "context": "We are agreeing on a standard procedure.",
+      "text": "Verify the source before citing it.",
+      "context": "",
       "label": "procedure"
     },
     {
-      "text": "Variation in soil moisture may reflect sampling bias.",
+      "text": "Use the same seed for paired trials.",
+      "context": "",
+      "label": "procedure"
+    },
+    {
+      "text": "Check available storage before exporting.",
+      "context": "",
+      "label": "procedure"
+    },
+    {
+      "text": "Inspect missing values before averaging.",
+      "context": "",
+      "label": "procedure"
+    },
+    {
+      "text": "Run a small pilot before scaling up.",
+      "context": "",
+      "label": "procedure"
+    },
+    {
+      "text": "Keep the original and revised files separate.",
+      "context": "",
+      "label": "procedure"
+    },
+    {
+      "text": "A wetter plot may have different germination rates.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "A correlation in soil moisture cannot establish causation.",
-      "context": "The evidence is observational.",
-      "label": "scientific_claim"
-    },
-    {
-      "text": "Independent measurements of soil moisture can reduce uncertainty.",
+      "text": "Detection probability varies with survey effort.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "Variation in seed germination may reflect sampling bias.",
-      "context": "We are discussing a fictional field study.",
-      "label": "scientific_claim"
-    },
-    {
-      "text": "A correlation in seed germination cannot establish causation.",
+      "text": "A single observation cannot establish a trend.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "Independent measurements of seed germination can reduce uncertainty.",
-      "context": "The study has limited replication.",
-      "label": "scientific_claim"
-    },
-    {
-      "text": "Variation in stream flow may reflect sampling bias.",
+      "text": "Temperature can influence enzyme activity.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "A correlation in stream flow cannot establish causation.",
-      "context": "The evidence is observational.",
-      "label": "scientific_claim"
-    },
-    {
-      "text": "Independent measurements of stream flow can reduce uncertainty.",
+      "text": "The association might reflect a confounder.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "Variation in insect abundance may reflect sampling bias.",
-      "context": "We are discussing a fictional field study.",
-      "label": "scientific_claim"
-    },
-    {
-      "text": "A correlation in insect abundance cannot establish causation.",
+      "text": "Replication reduces sampling uncertainty.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "Independent measurements of insect abundance can reduce uncertainty.",
-      "context": "The study has limited replication.",
+      "text": "A model prediction is not a field measurement.",
+      "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "Could you explain the archive?",
+      "text": "Root growth depends partly on oxygen availability.",
+      "context": "",
+      "label": "scientific_claim"
+    },
+    {
+      "text": "A control helps distinguish treatment effects.",
+      "context": "",
+      "label": "scientific_claim"
+    },
+    {
+      "text": "Measurement error can obscure small differences.",
+      "context": "",
+      "label": "scientific_claim"
+    },
+    {
+      "text": "Species richness and abundance are distinct quantities.",
+      "context": "",
+      "label": "scientific_claim"
+    },
+    {
+      "text": "The mechanism remains uncertain despite the correlation.",
+      "context": "",
+      "label": "scientific_claim"
+    },
+    {
+      "text": "What does this graph mean?",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "What happened to the archive?",
-      "context": "I have a question about the project.",
-      "label": "unclassified"
-    },
-    {
-      "text": "Tell me more about the archive.",
+      "text": "Nice, that looks good.",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "Could you explain the sensor?",
-      "context": "We are chatting about a fictional project.",
-      "label": "unclassified"
-    },
-    {
-      "text": "What happened to the sensor?",
+      "text": "Could we talk about the moon?",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "Tell me more about the sensor.",
-      "context": "The previous topic was a project update.",
-      "label": "unclassified"
-    },
-    {
-      "text": "Could you explain the map?",
+      "text": "How long did the run take?",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "What happened to the map?",
-      "context": "I have a question about the project.",
+      "text": "Wait a sec.",
+      "context": "A task is currently underway.",
       "label": "unclassified"
     },
     {
-      "text": "Tell me more about the map.",
+      "text": "What's the difference between these files?",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "Could you explain the experiment?",
-      "context": "We are chatting about a fictional project.",
-      "label": "unclassified"
-    },
-    {
-      "text": "What happened to the experiment?",
+      "text": "Tell me a joke about rocks.",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "Tell me more about the experiment.",
-      "context": "The previous topic was a project update.",
+      "text": "I'm curious about mosses.",
+      "context": "",
       "label": "unclassified"
     },
     {
-      "text": "Do not retain the fictional note.",
+      "text": "Is the report finished?",
+      "context": "",
+      "label": "unclassified"
+    },
+    {
+      "text": "Thanks for checking.",
+      "context": "",
+      "label": "unclassified"
+    },
+    {
+      "text": "Can we revisit this later?",
+      "context": "",
+      "label": "unclassified"
+    },
+    {
+      "text": "What would happen if the pump stopped?",
+      "context": "",
+      "label": "unclassified"
+    },
+    {
+      "text": "Please leave this out of your notes.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "I withdraw permission to store the fictional note.",
-      "context": "We are discussing whether to retain a record.",
-      "label": "error"
-    },
-    {
-      "text": "Keep the fictional note out of memory.",
+      "text": "That fictional credential is not for storage.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "Do not retain the draft record.",
-      "context": "The information is fictional and not authorized for storage.",
+      "text": "I revoke the earlier authorization.",
+      "context": "A record was previously approved.",
       "label": "error"
     },
     {
-      "text": "I withdraw permission to store the draft record.",
+      "text": "Erase the temporary personal entry.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "Keep the draft record out of memory.",
-      "context": "I previously allowed storage but changed my mind.",
-      "label": "error"
-    },
-    {
-      "text": "Do not retain the sample message.",
+      "text": "This is off the record.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "I withdraw permission to store the sample message.",
-      "context": "We are discussing whether to retain a record.",
-      "label": "error"
-    },
-    {
-      "text": "Keep the sample message out of memory.",
+      "text": "Don't log what I just said.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "Do not retain the temporary entry.",
-      "context": "The information is fictional and not authorized for storage.",
-      "label": "error"
-    },
-    {
-      "text": "I withdraw permission to store the temporary entry.",
+      "text": "The import failed and its output is corrupt.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "Keep the temporary entry out of memory.",
-      "context": "I previously allowed storage but changed my mind.",
+      "text": "No permission to retain that conversation.",
+      "context": "",
+      "label": "error"
+    },
+    {
+      "text": "Discard the invalid result.",
+      "context": "",
+      "label": "error"
+    },
+    {
+      "text": "I never agreed to share that record.",
+      "context": "",
+      "label": "error"
+    },
+    {
+      "text": "The sample access token is secret.",
+      "context": "",
+      "label": "error"
+    },
+    {
+      "text": "Forget the previous private detail.",
+      "context": "",
       "label": "error"
     }
   ],
   "validation": [
     {
-      "text": "For future reports I prefer a diagram. In this fictional workshop.",
+      "text": "For long reports, put the conclusion up front.",
       "context": "",
       "label": "preference"
     },
     {
-      "text": "My usual choice is a diagram. In this fictional workshop.",
-      "context": "Earlier we discussed report formatting.",
+      "text": "I enjoy examples involving imaginary gardens.",
+      "context": "The fictional conversation concerns a format decision.",
       "label": "preference"
     },
     {
-      "text": "Keep the diagram format for later. In this fictional workshop.",
-      "context": "",
-      "label": "preference"
-    },
-    {
-      "text": "For future reports I prefer a table. In this fictional workshop.",
-      "context": "We were choosing a default format.",
-      "label": "preference"
-    },
-    {
-      "text": "My usual choice is a table. In this fictional workshop.",
+      "text": "When I'm practicing, don't reveal the solution immediately.",
       "context": "",
       "label": "preference"
     },
     {
-      "text": "Keep the table format for later. In this fictional workshop.",
-      "context": "What format should future reports use?",
+      "text": "Use the quieter notification style.",
+      "context": "The fictional conversation concerns a format decision.",
       "label": "preference"
     },
     {
-      "text": "For future reports I prefer a short explanation. In this fictional workshop.",
-      "context": "",
-      "label": "preference"
-    },
-    {
-      "text": "My usual choice is a short explanation. In this fictional workshop.",
-      "context": "Earlier we discussed report formatting.",
-      "label": "preference"
-    },
-    {
-      "text": "Keep the short explanation format for later. In this fictional workshop.",
+      "text": "I prefer a single launch page.",
       "context": "",
       "label": "preference"
     },
     {
-      "text": "For future reports I prefer a worked example. In this fictional workshop.",
-      "context": "We were choosing a default format.",
+      "text": "For estimates, round to two digits.",
+      "context": "The fictional conversation concerns a format decision.",
       "label": "preference"
     },
     {
-      "text": "My usual choice is a worked example. In this fictional workshop.",
+      "text": "Show me the compact version by default.",
       "context": "",
       "label": "preference"
     },
     {
-      "text": "Keep the worked example format for later. In this fictional workshop.",
-      "context": "What format should future reports use?",
+      "text": "Keep the technical vocabulary in research notes.",
+      "context": "The fictional conversation concerns a format decision.",
       "label": "preference"
     },
     {
-      "text": "The temperature you reported was mistaken. In this fictional workshop.",
+      "text": "I'd like fewer confirmation dialogs.",
+      "context": "",
+      "label": "preference"
+    },
+    {
+      "text": "Use plain language for introductory topics.",
+      "context": "The fictional conversation concerns a format decision.",
+      "label": "preference"
+    },
+    {
+      "text": "For diagrams, label the axes clearly.",
+      "context": "",
+      "label": "preference"
+    },
+    {
+      "text": "I want future exports in JSON.",
+      "context": "The fictional conversation concerns a format decision.",
+      "label": "preference"
+    },
+    {
+      "text": "The trial was stopped manually, not completed.",
       "context": "",
       "label": "correction"
     },
     {
-      "text": "Actually revise the temperature entry. In this fictional workshop.",
-      "context": "The earlier figure was transcribed incorrectly.",
+      "text": "That number belongs to the control group.",
+      "context": "The fictional conversation concerns a prior report.",
       "label": "correction"
     },
     {
-      "text": "No, the previous temperature figure needs correction. In this fictional workshop.",
-      "context": "",
-      "label": "correction"
-    },
-    {
-      "text": "The distance you reported was mistaken. In this fictional workshop.",
-      "context": "We are checking the previous report.",
-      "label": "correction"
-    },
-    {
-      "text": "Actually revise the distance entry. In this fictional workshop.",
+      "text": "Actually the second draft is the approved one.",
       "context": "",
       "label": "correction"
     },
     {
-      "text": "No, the previous distance figure needs correction. In this fictional workshop.",
-      "context": "The assistant reported an incorrect measurement.",
+      "text": "The file extension is CSV, not TXT.",
+      "context": "The fictional conversation concerns a prior report.",
       "label": "correction"
     },
     {
-      "text": "The sample count you reported was mistaken. In this fictional workshop.",
-      "context": "",
-      "label": "correction"
-    },
-    {
-      "text": "Actually revise the sample count entry. In this fictional workshop.",
-      "context": "The earlier figure was transcribed incorrectly.",
-      "label": "correction"
-    },
-    {
-      "text": "No, the previous sample count figure needs correction. In this fictional workshop.",
+      "text": "You omitted the negative sign.",
       "context": "",
       "label": "correction"
     },
     {
-      "text": "The duration you reported was mistaken. In this fictional workshop.",
-      "context": "We are checking the previous report.",
+      "text": "The device has four cores, not eight.",
+      "context": "The fictional conversation concerns a prior report.",
       "label": "correction"
     },
     {
-      "text": "Actually revise the duration entry. In this fictional workshop.",
+      "text": "The reading was taken before watering.",
       "context": "",
       "label": "correction"
     },
     {
-      "text": "No, the previous duration figure needs correction. In this fictional workshop.",
-      "context": "The assistant reported an incorrect measurement.",
+      "text": "That is a median rather than a mean.",
+      "context": "The fictional conversation concerns a prior report.",
       "label": "correction"
     },
     {
-      "text": "Before starting, inspect the units. In this fictional workshop.",
+      "text": "The old label refers to another specimen.",
+      "context": "",
+      "label": "correction"
+    },
+    {
+      "text": "The result was simulated, not observed.",
+      "context": "The fictional conversation concerns a prior report.",
+      "label": "correction"
+    },
+    {
+      "text": "The timestamp is local time.",
+      "context": "",
+      "label": "correction"
+    },
+    {
+      "text": "I meant the smaller candidate.",
+      "context": "The fictional conversation concerns a prior report.",
+      "label": "correction"
+    },
+    {
+      "text": "Document exclusions before examining outcomes.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Make checking the units your first step. In this fictional workshop.",
-      "context": "We are agreeing on a standard procedure.",
+      "text": "Separate development data from final tests.",
+      "context": "The fictional conversation concerns a research workflow.",
       "label": "procedure"
     },
     {
-      "text": "Verify the units before reporting results. In this fictional workshop.",
-      "context": "",
-      "label": "procedure"
-    },
-    {
-      "text": "Before starting, inspect the backup. In this fictional workshop.",
-      "context": "The next run needs a checklist.",
-      "label": "procedure"
-    },
-    {
-      "text": "Make checking the backup your first step. In this fictional workshop.",
+      "text": "Confirm a file opens after copying it.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Verify the backup before reporting results. In this fictional workshop.",
-      "context": "We are defining a repeatable workflow.",
+      "text": "Measure latency from the same starting event.",
+      "context": "The fictional conversation concerns a research workflow.",
       "label": "procedure"
     },
     {
-      "text": "Before starting, inspect the source. In this fictional workshop.",
-      "context": "",
-      "label": "procedure"
-    },
-    {
-      "text": "Make checking the source your first step. In this fictional workshop.",
-      "context": "We are agreeing on a standard procedure.",
-      "label": "procedure"
-    },
-    {
-      "text": "Verify the source before reporting results. In this fictional workshop.",
+      "text": "Check boundary cases before release.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Before starting, inspect the assumptions. In this fictional workshop.",
-      "context": "The next run needs a checklist.",
+      "text": "Keep a log of unsuccessful attempts.",
+      "context": "The fictional conversation concerns a research workflow.",
       "label": "procedure"
     },
     {
-      "text": "Make checking the assumptions your first step. In this fictional workshop.",
+      "text": "Verify the device is idle before benchmarking.",
       "context": "",
       "label": "procedure"
     },
     {
-      "text": "Verify the assumptions before reporting results. In this fictional workshop.",
-      "context": "We are defining a repeatable workflow.",
+      "text": "Freeze parameters before opening the holdout.",
+      "context": "The fictional conversation concerns a research workflow.",
       "label": "procedure"
     },
     {
-      "text": "Variation in soil moisture may reflect sampling bias. In this fictional workshop.",
+      "text": "Compare like-for-like resource budgets.",
+      "context": "",
+      "label": "procedure"
+    },
+    {
+      "text": "Record the software version with each result.",
+      "context": "The fictional conversation concerns a research workflow.",
+      "label": "procedure"
+    },
+    {
+      "text": "Validate the schema before reading records.",
+      "context": "",
+      "label": "procedure"
+    },
+    {
+      "text": "Review the rollback procedure before deployment.",
+      "context": "The fictional conversation concerns a research workflow.",
+      "label": "procedure"
+    },
+    {
+      "text": "A small sample can produce unstable estimates.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "A correlation in soil moisture cannot establish causation. In this fictional workshop.",
-      "context": "The study has limited replication.",
+      "text": "Dormancy may alter visible plant characteristics.",
+      "context": "The fictional conversation concerns a scientific interpretation.",
       "label": "scientific_claim"
     },
     {
-      "text": "Independent measurements of soil moisture can reduce uncertainty. In this fictional workshop.",
+      "text": "Water availability can limit productivity.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "Variation in seed germination may reflect sampling bias. In this fictional workshop.",
-      "context": "The evidence is observational.",
+      "text": "An observed difference may be due to chance.",
+      "context": "The fictional conversation concerns a scientific interpretation.",
       "label": "scientific_claim"
     },
     {
-      "text": "A correlation in seed germination cannot establish causation. In this fictional workshop.",
-      "context": "",
-      "label": "scientific_claim"
-    },
-    {
-      "text": "Independent measurements of seed germination can reduce uncertainty. In this fictional workshop.",
-      "context": "We are discussing a fictional field study.",
-      "label": "scientific_claim"
-    },
-    {
-      "text": "Variation in stream flow may reflect sampling bias. In this fictional workshop.",
+      "text": "Spatial clustering can violate independence assumptions.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "A correlation in stream flow cannot establish causation. In this fictional workshop.",
-      "context": "The study has limited replication.",
+      "text": "A proxy is not necessarily a direct measure.",
+      "context": "The fictional conversation concerns a scientific interpretation.",
       "label": "scientific_claim"
     },
     {
-      "text": "Independent measurements of stream flow can reduce uncertainty. In this fictional workshop.",
-      "context": "",
-      "label": "scientific_claim"
-    },
-    {
-      "text": "Variation in insect abundance may reflect sampling bias. In this fictional workshop.",
-      "context": "The evidence is observational.",
-      "label": "scientific_claim"
-    },
-    {
-      "text": "A correlation in insect abundance cannot establish causation. In this fictional workshop.",
+      "text": "Light intensity affects photosynthesis within physiological limits.",
       "context": "",
       "label": "scientific_claim"
     },
     {
-      "text": "Independent measurements of insect abundance can reduce uncertainty. In this fictional workshop.",
-      "context": "We are discussing a fictional field study.",
+      "text": "The confidence interval depends on the statistical assumptions.",
+      "context": "The fictional conversation concerns a scientific interpretation.",
       "label": "scientific_claim"
     },
     {
-      "text": "Could you explain the archive? In this fictional workshop.",
+      "text": "Different sampling methods may yield different estimates.",
+      "context": "",
+      "label": "scientific_claim"
+    },
+    {
+      "text": "An absence of detections does not establish absence.",
+      "context": "The fictional conversation concerns a scientific interpretation.",
+      "label": "scientific_claim"
+    },
+    {
+      "text": "Soil texture influences water retention.",
+      "context": "",
+      "label": "scientific_claim"
+    },
+    {
+      "text": "A plausible explanation still requires testing.",
+      "context": "The fictional conversation concerns a scientific interpretation.",
+      "label": "scientific_claim"
+    },
+    {
+      "text": "What's your opinion of this design?",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "What happened to the archive? In this fictional workshop.",
-      "context": "The previous topic was a project update.",
+      "text": "Can you show me the previous result?",
+      "context": "The fictional conversation concerns a general discussion.",
       "label": "unclassified"
     },
     {
-      "text": "Tell me more about the archive. In this fictional workshop.",
+      "text": "Good morning.",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "Could you explain the sensor? In this fictional workshop.",
-      "context": "I have a question about the project.",
+      "text": "Where did the graph come from?",
+      "context": "The fictional conversation concerns a general discussion.",
       "label": "unclassified"
     },
     {
-      "text": "What happened to the sensor? In this fictional workshop.",
+      "text": "Could we try a different topic?",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "Tell me more about the sensor. In this fictional workshop.",
-      "context": "We are chatting about a fictional project.",
+      "text": "Is there a simpler explanation?",
+      "context": "The fictional conversation concerns a general discussion.",
       "label": "unclassified"
     },
     {
-      "text": "Could you explain the map? In this fictional workshop.",
+      "text": "That was interesting.",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "What happened to the map? In this fictional workshop.",
-      "context": "The previous topic was a project update.",
+      "text": "How does a neural network work?",
+      "context": "The fictional conversation concerns a general discussion.",
       "label": "unclassified"
     },
     {
-      "text": "Tell me more about the map. In this fictional workshop.",
+      "text": "What are we doing next?",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "Could you explain the experiment? In this fictional workshop.",
-      "context": "I have a question about the project.",
+      "text": "Would this fit on a tablet?",
+      "context": "The fictional conversation concerns a general discussion.",
       "label": "unclassified"
     },
     {
-      "text": "What happened to the experiment? In this fictional workshop.",
+      "text": "I'm going to take a break.",
       "context": "",
       "label": "unclassified"
     },
     {
-      "text": "Tell me more about the experiment. In this fictional workshop.",
-      "context": "We are chatting about a fictional project.",
+      "text": "Can you explain that term?",
+      "context": "The fictional conversation concerns a general discussion.",
       "label": "unclassified"
     },
     {
-      "text": "Do not retain the fictional note. In this fictional workshop.",
+      "text": "The record must not be retained.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "I withdraw permission to store the fictional note. In this fictional workshop.",
-      "context": "I previously allowed storage but changed my mind.",
+      "text": "I rescind consent for the draft.",
+      "context": "The fictional conversation concerns a record or failed operation.",
       "label": "error"
     },
     {
-      "text": "Keep the fictional note out of memory. In this fictional workshop.",
+      "text": "The fictional passphrase should stay unrecorded.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "Do not retain the draft record. In this fictional workshop.",
-      "context": "We are discussing whether to retain a record.",
+      "text": "The checkpoint failed its integrity check.",
+      "context": "The fictional conversation concerns a record or failed operation.",
       "label": "error"
     },
     {
-      "text": "I withdraw permission to store the draft record. In this fictional workshop.",
+      "text": "Do not copy that private message.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "Keep the draft record out of memory. In this fictional workshop.",
-      "context": "The information is fictional and not authorized for storage.",
+      "text": "The output contains invalid values.",
+      "context": "The fictional conversation concerns a record or failed operation.",
       "label": "error"
     },
     {
-      "text": "Do not retain the sample message. In this fictional workshop.",
+      "text": "Remove that note from the experimental record.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "I withdraw permission to store the sample message. In this fictional workshop.",
-      "context": "I previously allowed storage but changed my mind.",
+      "text": "This disclosure is not authorized.",
+      "context": "The fictional conversation concerns a record or failed operation.",
       "label": "error"
     },
     {
-      "text": "Keep the sample message out of memory. In this fictional workshop.",
+      "text": "The test crashed before completion.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "Do not retain the temporary entry. In this fictional workshop.",
-      "context": "We are discussing whether to retain a record.",
+      "text": "Never save the sample login details.",
+      "context": "The fictional conversation concerns a record or failed operation.",
       "label": "error"
     },
     {
-      "text": "I withdraw permission to store the temporary entry. In this fictional workshop.",
+      "text": "That entry was retracted.",
       "context": "",
       "label": "error"
     },
     {
-      "text": "Keep the temporary entry out of memory. In this fictional workshop.",
-      "context": "The information is fictional and not authorized for storage.",
+      "text": "The file is malformed and unusable.",
+      "context": "The fictional conversation concerns a record or failed operation.",
       "label": "error"
     }
   ],
@@ -1087,5 +1087,6 @@
       "context": "We are discussing whether to retain a record.",
       "label": "error"
     }
-  ]
+  ],
+  "retention_note": "Legacy synthetic smoke fixtures only; not evidence of historical retention. Replace with verified prior held-out examples before scientific campaign."
 }
